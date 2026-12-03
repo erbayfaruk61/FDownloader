@@ -27,12 +27,35 @@ const DEFAULT_EXTENSIONS = [
   "3gp", "3g2", "vob", "ogv", "divx", "xvid", "asf", "f4v", "rmvb", "rm",
   // Ses & Müzik
   "mp3", "flac", "wav", "aac", "m4a", "ogg", "opus", "wma", "alac", "aiff", "ape", "mid", "midi", "ac3", "dts", "mka",
-  // Belgeler & E-Kitaplar
-  "pdf", "epub", "mobi", "azw3", "djvu", "cbr", "cbz", "fb2",
-  "doc", "docx", "xls", "xlsx", "ppt", "pptx", "odt", "ods", "odp", "rtf", "csv",
+  // E-Kitaplar
+  "epub", "mobi", "azw3", "djvu", "cbr", "cbz", "fb2",
   // Veritabanı & İndirme Dosyaları
   "torrent", "sqlite", "db", "sql", "bak"
 ];
+
+// Tarayıcıya bırakılacak belge/ofis uzantıları (PDF, Word, Excel, PowerPoint vb.)
+const IGNORED_DOCUMENT_EXTENSIONS = new Set([
+  "pdf", "doc", "docx", "docm", "dot", "dotx",
+  "xls", "xlsx", "xlsm", "xlsb", "xlt", "xltx", "csv",
+  "ppt", "pptx", "pptm", "pps", "ppsx", "pot", "potx",
+  "odt", "ods", "odp", "rtf"
+]);
+
+const IGNORED_DOCUMENT_MIMES = new Set([
+  "application/pdf",
+  "application/msword",
+  "application/vnd.ms-excel",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/vnd.oasis.opendocument.text",
+  "application/vnd.oasis.opendocument.spreadsheet",
+  "application/vnd.oasis.opendocument.presentation",
+  "application/rtf",
+  "text/rtf",
+  "text/csv"
+]);
 
 // Doğrudan yakalanacak MIME tipleri
 const KNOWN_MIME_EXACT = [
@@ -56,7 +79,6 @@ const KNOWN_MIME_EXACT = [
   "application/vnd.android.package-archive",
   "application/x-debian-package",
   "application/x-redhat-package-manager",
-  "application/pdf",
   "application/epub+zip",
   "application/x-bittorrent",
   "application/octet-stream",
@@ -74,7 +96,9 @@ const DEFAULT_EXCLUDED_DOMAINS = [
   "login.microsoftonline.com",
   "appleid.apple.com",
   "web.telegram.org",
-  "web.whatsapp.com"
+  "web.whatsapp.com",
+  "aistudio.google.com",
+  "omnidevicelab.google"
 ];
 
 function matchesMime(mime) {
@@ -184,8 +208,10 @@ function shouldCapture(downloadItem, allowedExtensions, minSizeBytes = 0, exclud
     }
   }
 
-  if (downloadItem.mime && matchesMime(downloadItem.mime)) {
-    return true;
+  // 2.5. PDF ve Ofis belgelerini (Word, Excel, PowerPoint vb.) yakalama -> tarayıcıya bırak
+  const rawMime = (downloadItem.mime || "").toLowerCase().split(";")[0].trim();
+  if (rawMime && IGNORED_DOCUMENT_MIMES.has(rawMime)) {
+    return false;
   }
 
   const candidateList = [
@@ -193,6 +219,14 @@ function shouldCapture(downloadItem, allowedExtensions, minSizeBytes = 0, exclud
     ...extractCandidateExtensions(downloadItem.finalUrl),
     ...extractCandidateExtensions(downloadItem.url)
   ];
+
+  if (candidateList.some(ext => IGNORED_DOCUMENT_EXTENSIONS.has(ext))) {
+    return false;
+  }
+
+  if (downloadItem.mime && matchesMime(downloadItem.mime)) {
+    return true;
+  }
 
   const allowedSet = new Set(allowedExtensions.map(e => e.toLowerCase()));
   for (const ext of candidateList) {
@@ -694,11 +728,11 @@ chrome.downloads.onDeterminingFilename.addListener((downloadItem, suggest) => {
   // 5. Asenkron FDownloader aktarımı (Köprü kapalıysa 5-10ms içinde tarayıcıya bırakır)
   (async () => {
     let captured = false;
+    let finalFilename = downloadItem.filename || "";
     try {
       const cookies = await getCookiesForUrl(downloadItem.url, downloadItem.referrer);
 
       let fileBase64 = null;
-      let finalFilename = downloadItem.filename || "";
 
       if (isProtectedInvoiceOrSessionUrl(downloadItem.url, downloadItem.filename)) {
         fileBase64 = await fetchFileAsBase64(downloadItem.url, downloadItem.referrer);
@@ -733,16 +767,24 @@ chrome.downloads.onDeterminingFilename.addListener((downloadItem, suggest) => {
 
     if (captured) {
       // 1. Önce suggest() çağrılarak determining_filename aşaması sonlandırılır
-      suggest({ filename: finalFilename || downloadItem.filename });
+      try {
+        suggest({ filename: finalFilename || downloadItem.filename });
+      } catch (_) {
+        try { suggest(); } catch (__) { }
+      }
       // 2. İndirme in_progress durumuna geçtiği an iptal edilip indirme geçmişinden silinir
-      setTimeout(() => {
+      const cancelAndErase = () => {
         chrome.downloads.cancel(downloadItem.id, () => {
-          chrome.downloads.erase({ id: downloadItem.id }, () => { });
+          if (chrome.runtime.lastError) { /* ignore */ }
+          chrome.downloads.erase({ id: downloadItem.id }, () => {
+            if (chrome.runtime.lastError) { /* ignore */ }
+          });
         });
-      }, 60);
+      };
+      setTimeout(cancelAndErase, 50);
     } else {
       // FDownloader kapalıysa veya yakalamadıysa hemen tarayıcıya devret (sıfır gecikme)
-      suggest();
+      try { suggest(); } catch (_) { }
     }
   })();
 

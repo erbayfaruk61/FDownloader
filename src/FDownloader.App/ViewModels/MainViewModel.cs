@@ -2796,7 +2796,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
 
 
-    public const string TargetExtensionVersion = "2.0.26";
+    public const string TargetExtensionVersion = "2.0.30";
 
 
 
@@ -11992,7 +11992,10 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             AddDialogTorrentSelectedSizeText = string.Empty;
             Interlocked.Increment(ref _torrentInspectCounter);
 
-            AddDialogTitle = Path.GetFileName(cleanUrl);
+            var fallbackName = FileNameSanitizer.ExtractFromUrl(url) ?? Path.GetFileName(cleanUrl);
+            AddDialogTitle = !string.IsNullOrWhiteSpace(suggestedFileName)
+                ? FileNameSanitizer.Sanitize(suggestedFileName)
+                : fallbackName;
             AddDialogStatusText = "Doğrudan indirme bağlantısı.";
         }
 

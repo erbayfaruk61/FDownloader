@@ -40,8 +40,8 @@ public sealed class ClipboardWatcher : IDisposable
         // Video & Ses
         ".mp4", ".mkv", ".avi", ".mov", ".wmv", ".flv", ".webm", ".m4v", ".ts",
         ".mp3", ".wav", ".flac", ".aac", ".m4a", ".ogg", ".opus", ".wma",
-        // Belgeler
-        ".pdf", ".epub", ".mobi", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".csv",
+        // E-Kitaplar
+        ".epub", ".mobi",
         // Torrent
         ".torrent"
     };

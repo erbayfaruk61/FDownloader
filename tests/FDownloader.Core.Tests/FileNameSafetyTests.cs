@@ -124,5 +124,20 @@ public sealed class FileNameSafetyTests : IDisposable
         string skipResult = FileNameSanitizer.ResolveConflict(_tempDir, baseFile, FileConflictPolicy.Skip);
         Assert.Equal(baseFile, skipResult);
     }
+
+    [Theory]
+    [InlineData("word/document.xml", ".docx")]
+    [InlineData("xl/workbook.xml", ".xlsx")]
+    [InlineData("ppt/presentation.xml", ".pptx")]
+    [InlineData("readme.txt", ".zip")]
+    public void DetectExtensionFromMagicBytes_DistinguishesOfficeDocumentsFromZip(string marker, string expectedExt)
+    {
+        var header = new List<byte> { 0x50, 0x4B, 0x03, 0x04 };
+        header.AddRange(System.Text.Encoding.ASCII.GetBytes(marker));
+
+        string corrected = FileNameSanitizer.CorrectExtensionByContent("dosyaDetayGosterServlet", header.ToArray());
+
+        Assert.Equal($"dosyaDetayGosterServlet{expectedExt}", corrected);
+    }
 }
 

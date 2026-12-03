@@ -269,9 +269,17 @@ public static class FileNameSanitizer
             return ".pdf";
         }
 
-        // ZIP / DOCX / XLSX / JAR: PK\x03\x04
+        // ZIP / OOXML (DOCX, XLSX, PPTX) / JAR / APK / EPUB: PK\x03\x04
         if (header.Length >= 4 && header[0] == 0x50 && header[1] == 0x4B && header[2] == 0x03 && header[3] == 0x04)
         {
+            var sampleLen = Math.Min(header.Length, 4096);
+            var ascii = Encoding.ASCII.GetString(header[..sampleLen]);
+            if (ascii.Contains("word/", StringComparison.Ordinal)) return ".docx";
+            if (ascii.Contains("xl/", StringComparison.Ordinal)) return ".xlsx";
+            if (ascii.Contains("ppt/", StringComparison.Ordinal)) return ".pptx";
+            if (ascii.Contains("AndroidManifest.xml", StringComparison.Ordinal)) return ".apk";
+            if (ascii.Contains("application/epub+zip", StringComparison.Ordinal)) return ".epub";
+            if (ascii.Contains("META-INF/MANIFEST.MF", StringComparison.Ordinal)) return ".jar";
             return ".zip";
         }
 

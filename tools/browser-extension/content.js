@@ -29,6 +29,7 @@
 
   // 1. Klavye basışları (Alt tuşuna basıldığında)
   window.addEventListener("keydown", (e) => {
+    if (!grabberSettings.extensionEnabled) return;
     if (e.key === "Alt" || e.code === "AltLeft" || e.code === "AltRight" || e.altKey) {
       updateAltState(true);
     }
@@ -36,6 +37,7 @@
 
   // 2. Klavye bırakılması (Alt bırakıldığında)
   window.addEventListener("keyup", (e) => {
+    if (!grabberSettings.extensionEnabled) return;
     if (e.key === "Alt" || e.code === "AltLeft" || e.code === "AltRight") {
       updateAltState(false);
     }
@@ -43,18 +45,21 @@
 
   // 3. Mouse ve Tıklama (Alt basılı tutularak tıklandığında)
   window.addEventListener("pointerdown", (e) => {
+    if (!grabberSettings.extensionEnabled) return;
     if (e.altKey || e.key === "Alt") {
       updateAltState(true);
     }
   }, true);
 
   window.addEventListener("mousedown", (e) => {
+    if (!grabberSettings.extensionEnabled) return;
     if (e.altKey || e.key === "Alt") {
       updateAltState(true);
     }
   }, true);
 
   window.addEventListener("click", (e) => {
+    if (!grabberSettings.extensionEnabled) return;
     if (e.altKey) {
       updateAltState(true);
     }
@@ -64,7 +69,7 @@
   const INTERCEPT_EXTENSIONS = new Set([
     "zip", "rar", "7z", "tar", "gz", "bz2", "xz", "dat", "bin", "iso", "img",
     "exe", "msi", "apk", "xapk", "dmg", "pkg", "deb", "rpm",
-    "mp4", "mkv", "avi", "mov", "mp3", "flac", "wav", "pdf", "torrent"
+    "mp4", "mkv", "avi", "mov", "mp3", "flac", "wav", "torrent"
   ]);
 
   function getLinkExtension(urlStr) {
@@ -122,7 +127,7 @@
         if (chrome.runtime.lastError) return;
         if (res) grabberSettings = Object.assign(grabberSettings, res);
         if (!grabberSettings.extensionEnabled || !grabberSettings.grabberEnabled) {
-          hideGrabberImmediately();
+          destroyGrabberHost();
         }
       });
 
@@ -134,7 +139,7 @@
             }
           }
           if (!grabberSettings.extensionEnabled || !grabberSettings.grabberEnabled) {
-            hideGrabberImmediately();
+            destroyGrabberHost();
             return;
           }
           if (currentActiveVideo) {
@@ -149,7 +154,23 @@
     }
   } catch (e) { }
 
+  function destroyGrabberHost() {
+    isHoveringVideoOrButton = false;
+    isDirectlyHoveringButton = false;
+    currentActiveVideo = null;
+    if (panelHideTimer) clearTimeout(panelHideTimer);
+    if (inactivityTimer) clearTimeout(inactivityTimer);
+    try {
+      const host = document.getElementById("fdownloader-video-host");
+      if (host) host.remove();
+    } catch (e) { }
+    panelContainer = null;
+    shadowRoot = null;
+    buttonEl = null;
+  }
+
   function ensureGrabberHost() {
+    if (!grabberSettings.extensionEnabled || !grabberSettings.grabberEnabled || isGrabberExcludedPage()) return;
     try {
       let host = document.getElementById("fdownloader-video-host");
       if (!host || !shadowRoot || !panelContainer) {
@@ -278,6 +299,10 @@
 
         buttonEl.addEventListener("click", onGrabberButtonClick);
         panelContainer.addEventListener("mouseenter", () => {
+          if (!grabberSettings.extensionEnabled || !grabberSettings.grabberEnabled) {
+            destroyGrabberHost();
+            return;
+          }
           isDirectlyHoveringButton = true;
           isHoveringVideoOrButton = true;
           if (panelHideTimer) clearTimeout(panelHideTimer);
@@ -303,6 +328,25 @@
         shadowRoot.appendChild(panelContainer);
       }
     } catch (err) { }
+  }
+
+  const GRABBER_EXCLUDED_DOMAINS = [
+    "aistudio.google.com",
+    "omnidevicelab.google"
+  ];
+
+  function isGrabberExcludedPage() {
+    try {
+      const host = window.location.hostname.toLowerCase();
+      const ref = (document.referrer || "").toLowerCase();
+      const href = window.location.href.toLowerCase();
+      for (const d of GRABBER_EXCLUDED_DOMAINS) {
+        if (host === d || host.endsWith("." + d) || ref.includes(d) || href.includes(d)) {
+          return true;
+        }
+      }
+    } catch (e) { }
+    return false;
   }
 
   function isYouTubeVideoPage() {
@@ -610,7 +654,7 @@
 
   function showGrabberForVideo(video) {
     if (!video || !video.isConnected) return;
-    if (!grabberSettings.extensionEnabled || !grabberSettings.grabberEnabled) {
+    if (!grabberSettings.extensionEnabled || !grabberSettings.grabberEnabled || isGrabberExcludedPage()) {
       hideGrabberImmediately();
       return;
     }
@@ -631,6 +675,7 @@
   }
 
   function onVideoMouseMove(video) {
+    if (!grabberSettings.extensionEnabled || !grabberSettings.grabberEnabled || isGrabberExcludedPage()) return;
     showGrabberForVideo(video);
 
     if (inactivityTimer) clearTimeout(inactivityTimer);
@@ -703,7 +748,7 @@
 
   let lastGlobalCheckTime = 0;
   function onGlobalMouseMove(e) {
-    if (!grabberSettings.extensionEnabled || !grabberSettings.grabberEnabled) return;
+    if (!grabberSettings.extensionEnabled || !grabberSettings.grabberEnabled || isGrabberExcludedPage()) return;
     if (isDirectlyHoveringButton) return;
 
     const now = Date.now();
