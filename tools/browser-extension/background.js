@@ -316,6 +316,53 @@ async function safeReloadExtension(reason) {
   }
 }
 
+// ─── Köprü anahtarı (uygulama her açılışta yeni anahtar üretir) ───
+let bridgeToken = null;
+
+function rememberBridgeToken(data) {
+  if (data && typeof data.bridgeToken === "string" && data.bridgeToken) {
+    bridgeToken = data.bridgeToken;
+  }
+}
+
+async function refreshBridgeToken() {
+  try {
+    const ver = chrome.runtime.getManifest().version || "1.0.0";
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1200);
+    const res = await fetch(`${BRIDGE_URL}/health?v=${encodeURIComponent(ver)}`, {
+      headers: { "X-Extension-Version": ver },
+      signal: controller.signal
+    });
+    clearTimeout(timer);
+    if (res.ok) rememberBridgeToken(await res.json().catch(() => null));
+  } catch (_) { }
+  return bridgeToken;
+}
+
+// İşlem yapan köprü uç noktalarına anahtarla POST atar; anahtar eskiyse (401) bir kez yenileyip tekrar dener.
+async function bridgePost(path, payload, signal) {
+  if (!bridgeToken) await refreshBridgeToken();
+  const ver = chrome.runtime.getManifest().version || "1.0.0";
+  const send = () => fetch(`${BRIDGE_URL}${path}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Extension-Version": ver,
+      "X-Bridge-Token": bridgeToken || ""
+    },
+    body: JSON.stringify(payload),
+    signal: signal
+  });
+  let res = await send();
+  if (res.status === 401) {
+    bridgeToken = null;
+    await refreshBridgeToken();
+    res = await send();
+  }
+  return res;
+}
+
 async function isBridgeAlive() {
   try {
     const manifest = chrome.runtime.getManifest();
@@ -331,6 +378,7 @@ async function isBridgeAlive() {
       lastBridgeAliveTime = Date.now();
       try {
         const data = await res.json();
+        rememberBridgeToken(data);
         if (data && data.reloadRequested === true) {
           safeReloadExtension("Uygulamadan yenileme sinyali alındı");
         }
@@ -380,6 +428,7 @@ async function checkBridgeHeartbeat() {
       isBridgeCurrentlyAlive = true;
       lastBridgeAliveTime = Date.now();
       const data = await res.json().catch(() => null);
+      rememberBridgeToken(data);
       if (data && data.reloadRequested === true) {
         safeReloadExtension("Kalp atışında yenileme sinyali alındı");
       }
@@ -500,18 +549,9 @@ async function getCookiesForUrl(url, referrer) {
 
 async function sendToFDownloader(item) {
   try {
-    const manifest = chrome.runtime.getManifest();
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 1200); // 1.2 sn zaman aşımı (köprü kapalıysa anında hata verir)
-    const res = await fetch(`${BRIDGE_URL}/download`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Extension-Version": manifest.version || "1.0.0"
-      },
-      body: JSON.stringify(item),
-      signal: controller.signal
-    });
+    const timer = setTimeout(() => controller.abort(), 2500); // köprü kapalıysa hızlıca hata verir (anahtar yenileme payı dahil)
+    const res = await bridgePost("/download", item, controller.signal);
     clearTimeout(timer);
     const data = await res.json();
     return data && data.success === true;
@@ -605,18 +645,9 @@ async function fetchFileAsBase64(url, referrer) {
 async function sendBatchToFDownloader(items) {
   if (!items || items.length === 0) return false;
   try {
-    const manifest = chrome.runtime.getManifest();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 6000);
-    const res = await fetch(`${BRIDGE_URL}/download/batch`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-Extension-Version": manifest.version || "1.0.0"
-      },
-      body: JSON.stringify({ items: items }),
-      signal: controller.signal
-    });
+    const res = await bridgePost("/download/batch", { items: items }, controller.signal);
     clearTimeout(timer);
     if (res.ok) {
       const data = await res.json();

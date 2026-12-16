@@ -59,8 +59,14 @@ public sealed class BrowserBridgeService : IDisposable
 
     private static bool IsAllowedOrigin(string origin)
     {
-        if (string.IsNullOrEmpty(origin) || origin.Equals("null", StringComparison.OrdinalIgnoreCase))
-            return true; // yerel araçlar (curl, Postman) veya null origin
+        // Origin yok: tarayıcı dışı yerel araç veya eklentinin arka plan isteği.
+        // Web sayfaları fetch() ile her zaman Origin gönderir; yanıtı okuyamazlar.
+        if (string.IsNullOrEmpty(origin))
+            return true;
+
+        // "null" origin: sandbox iframe, data: URL vb. — web sayfalarının kaçış yolu, reddedilir.
+        if (origin.Equals("null", StringComparison.OrdinalIgnoreCase))
+            return false;
 
         foreach (var prefix in AllowedOriginPrefixes)
         {
@@ -191,6 +197,31 @@ public sealed class BrowserBridgeService : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// İşlem yapan uç noktalar (indirme ekleme, yenileme) için X-Bridge-Token başlığını doğrular.
+    /// Token yalnızca eklentiye /ping ve /health yanıtlarında verilir.
+    /// </summary>
+    private bool HasValidToken(HttpListenerRequest request)
+    {
+        var provided = request.Headers["X-Bridge-Token"];
+        if (string.IsNullOrEmpty(provided)) return false;
+
+        var a = Encoding.UTF8.GetBytes(provided);
+        var b = Encoding.UTF8.GetBytes(_sessionToken);
+        return a.Length == b.Length && CryptographicOperations.FixedTimeEquals(a, b);
+    }
+
+    private static Task WriteUnauthorizedAsync(HttpListenerResponse response)
+    {
+        var json = JsonSerializer.Serialize(new
+        {
+            success = false,
+            error = "bridge_token_required",
+            message = "Geçersiz veya eksik köprü anahtarı. Eklentiyi güncelleyin veya yeniden yükleyin."
+        });
+        return WriteJsonResponseAsync(response, 401, json);
+    }
+
     private async Task HandleRequestAsync(HttpListenerContext context)
     {
         var request = context.Request;
@@ -198,11 +229,11 @@ public sealed class BrowserBridgeService : IDisposable
 
         // CORS: yalnızca izin verilen eklenti origin'lerine izin ver
         var requestOrigin = request.Headers["Origin"] ?? string.Empty;
-        var allowedOrigin = (!string.IsNullOrEmpty(requestOrigin) && IsAllowedOrigin(requestOrigin))
-            ? requestOrigin
-            : "null";
-
-        response.AppendHeader("Access-Control-Allow-Origin", allowedOrigin);
+        // İzinsiz origin'e hiçbir CORS başlığı verilmez; böylece tarayıcı yanıtı sayfaya göstermez.
+        if (!string.IsNullOrEmpty(requestOrigin) && IsAllowedOrigin(requestOrigin))
+        {
+            response.AppendHeader("Access-Control-Allow-Origin", requestOrigin);
+        }
         response.AppendHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
         response.AppendHeader("Access-Control-Allow-Headers", "Content-Type, X-Extension-Version, X-Bridge-Token");
         response.AppendHeader("Access-Control-Max-Age", "600");
@@ -227,7 +258,7 @@ public sealed class BrowserBridgeService : IDisposable
 
             var path = request.Url?.AbsolutePath?.ToLowerInvariant() ?? "";
 
-            if (path == "/show" || path == "/bring-to-front")
+            if (request.HttpMethod == "POST" && (path == "/show" || path == "/bring-to-front"))
             {
                 _eventBus.Publish(new ShowMainWindowEvent());
                 var showJson = JsonSerializer.Serialize(new { status = "ok", message = "window brought to front" });
@@ -278,6 +309,7 @@ public sealed class BrowserBridgeService : IDisposable
                     app = "FDownloader",
                     extensionVersion = version,
                     reloadRequested = shouldReload,
+                    bridgeToken = _sessionToken,
                     timestamp = DateTime.UtcNow
                 });
                 await WriteJsonResponseAsync(response, 200, pingJson);
@@ -286,6 +318,12 @@ public sealed class BrowserBridgeService : IDisposable
 
             if (path == "/extension/reload")
             {
+                if (!HasValidToken(request))
+                {
+                    await WriteUnauthorizedAsync(response);
+                    return;
+                }
+
                 RequestExtensionReload();
                 var relJson = JsonSerializer.Serialize(new { status = "ok", message = "reload_signal_queued" });
                 await WriteJsonResponseAsync(response, 200, relJson);
@@ -314,7 +352,8 @@ public sealed class BrowserBridgeService : IDisposable
                     app = "FDownloader",
                     version = "1.0.0",
                     bridge = "active",
-                    reloadRequested = shouldReload
+                    reloadRequested = shouldReload,
+                    bridgeToken = _sessionToken
                 });
                 await WriteJsonResponseAsync(response, 200, healthJson);
                 return;
@@ -322,6 +361,13 @@ public sealed class BrowserBridgeService : IDisposable
 
             if (request.HttpMethod == "POST" && (path == "/download" || path == "/capture"))
             {
+                if (!HasValidToken(request))
+                {
+                    _logger.LogWarning("Köprü: token olmadan indirme isteği reddedildi");
+                    await WriteUnauthorizedAsync(response);
+                    return;
+                }
+
                 var extHeader = request.Headers["X-Extension-Version"];
                 _eventBus.Publish(new BrowserExtensionHeartbeatEvent(
                     !string.IsNullOrWhiteSpace(extHeader) ? extHeader.Trim() : "1.0.0",
@@ -396,6 +442,13 @@ public sealed class BrowserBridgeService : IDisposable
 
             if (request.HttpMethod == "POST" && (path == "/download/batch" || path == "/batch"))
             {
+                if (!HasValidToken(request))
+                {
+                    _logger.LogWarning("Köprü: token olmadan toplu indirme isteği reddedildi");
+                    await WriteUnauthorizedAsync(response);
+                    return;
+                }
+
                 var extHeader = request.Headers["X-Extension-Version"];
                 _eventBus.Publish(new BrowserExtensionHeartbeatEvent(
                     !string.IsNullOrWhiteSpace(extHeader) ? extHeader.Trim() : "1.0.0",

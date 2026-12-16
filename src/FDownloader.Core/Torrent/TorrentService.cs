@@ -27,6 +27,7 @@ public sealed class TorrentService : IAsyncDisposable
     private readonly Dictionary<long, TorrentDetails> _lastKnownDetails = new();
     private readonly HashSet<long> _metadataNotifiedTasks = new();
     private readonly HashSet<long> _completedNotifiedTasks = new();
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<long, bool> _errorNotifiedTasks = new();
     private readonly ConcurrentDictionary<long, bool> _sequentialTasks = new();
     private readonly Dictionary<long, List<(int Index, Priority Priority)>> _pendingFilePriorities = new();
     private readonly string _downloadDirectory;
@@ -1307,6 +1308,20 @@ public sealed class TorrentService : IAsyncDisposable
                     {
                         _lastKnownDetails[taskId] = details;
                     }
+
+                    if (manager.State == TorrentState.Error)
+                    {
+                        if (_errorNotifiedTasks.TryAdd(taskId, true))
+                        {
+                            var cause = manager.Error?.Exception is { } torrentEx
+                                ? Engine.Exceptions.DownloadErrorClassifier.Describe(torrentEx)
+                                : "neden bildirilmedi";
+                            _logger.LogError(manager.Error?.Exception, "Torrent hata durumuna geçti: #{TaskId}", taskId);
+                            _eventBus.Publish(new TaskFailedEvent(taskId, $"Torrent hatası: {cause}", false));
+                        }
+                        continue;
+                    }
+                    _errorNotifiedTasks.TryRemove(taskId, out _);
 
                     var isPausedOrStopped = manager.State is TorrentState.Paused or TorrentState.Stopped;
                     long totalSize = 0;

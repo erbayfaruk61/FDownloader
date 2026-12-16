@@ -32,7 +32,7 @@
 
                 <!-- Orta: Başlık ve Rozet -->
                 <StackPanel Grid.Column="1" Margin="10,0,8,0" VerticalAlignment="Center" Spacing="4">
-                    <TextBlock Text="{Binding UpdateTargetVersion, StringFormat='FDownloader {0} kullanılabilir'}" 
+                    <TextBlock Text="{Binding Update.UpdateTargetVersion, StringFormat='FDownloader {0} kullanılabilir'}" 
                                FontSize="14" FontWeight="Bold" Foreground="#F8FAFC" TextTrimming="CharacterEllipsis" />
                     <Border Background="#25F43F5E" BorderBrush="#F43F5E" BorderThickness="1" CornerRadius="10" Padding="8,2" HorizontalAlignment="Left">
                         <TextBlock Text="Gerekli güncelleme" FontSize="10.5" FontWeight="SemiBold" Foreground="#FB7185" />
@@ -50,7 +50,7 @@
             <!-- Sürüm Notları (Changelog Kutusu) -->
             <Border Background="#0F172A" BorderBrush="#334155" BorderThickness="1" CornerRadius="8" Padding="12,10">
                 <ScrollViewer MaxHeight="150" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <TextBlock Text="{Binding UpdateChangelog}" FontSize="11.5" LineHeight="18" Foreground="#E2E8F0" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Update.UpdateChangelog}" FontSize="11.5" LineHeight="18" Foreground="#E2E8F0" TextWrapping="Wrap" />
                 </ScrollViewer>
             </Border>
 
@@ -59,15 +59,15 @@
                        FontSize="10.5" Foreground="#64748B" TextWrapping="Wrap" LineHeight="15" />
 
             <!-- İndirme / Güncelleme İlerlemesi (Sadece güncelleme yapılırken görünür) -->
-            <StackPanel IsVisible="{Binding IsUpdating}" Spacing="6" Margin="0,2,0,4">
-                <TextBlock Text="{Binding UpdateStatusText}" FontSize="11" Foreground="#38BDF8" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                <ProgressBar Value="{Binding UpdateDownloadProgress}" Maximum="100" Height="5" CornerRadius="2.5" Foreground="#38BDF8" Background="#334155" />
+            <StackPanel IsVisible="{Binding Update.IsUpdating}" Spacing="6" Margin="0,2,0,4">
+                <TextBlock Text="{Binding Update.UpdateStatusText}" FontSize="11" Foreground="#38BDF8" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <ProgressBar Value="{Binding Update.UpdateDownloadProgress}" Maximum="100" Height="5" CornerRadius="2.5" Foreground="#38BDF8" Background="#334155" />
             </StackPanel>
 
             <!-- Aksiyon Butonları -->
             <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,4,0,0">
-                <Button Command="{Binding ConfirmApplyUpdateCommand}" 
-                        IsEnabled="{Binding !IsUpdating}"
+                <Button Command="{Binding Update.ConfirmApplyUpdateCommand}" 
+                        IsEnabled="{Binding !Update.IsUpdating}"
                         Height="36" Padding="16,0" CornerRadius="8" 
                         Background="#0284C7" Foreground="White" FontWeight="Bold" FontSize="12" Cursor="Hand" BorderThickness="0">
                     <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -77,7 +77,7 @@
                 </Button>
 
                 <Button Click="OnCloseClick" 
-                        IsVisible="{Binding !IsUpdating}"
+                        IsVisible="{Binding !Update.IsUpdating}"
                         Height="36" Padding="14,0" CornerRadius="8" 
                         Background="#334155" Foreground="#E2E8F0" FontWeight="Medium" FontSize="12" 
                         BorderThickness="1" BorderBrush="#475569" Content="Daha sonra" Cursor="Hand" />

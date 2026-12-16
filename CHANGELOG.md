@@ -5,6 +5,16 @@ Format, [Keep a Changelog](https://keepachangelog.com/tr/1.0.0/) standardına da
 
 ---
 
+## [2.0.32] - 2026-12-16
+
+- **Hata mesajları:** İndirme hatalarında gerçek sebep gösteriliyor; tamamlanan dosya yanlışlıkla "başarısız" sayılmıyor.
+- **Devam ettirme:** Ani kapanma sonrası yarım indirmeler eksiksiz tamamlanıyor.
+- **Hız sınırı:** 64 KB/s altındaki sınırda indirmenin kilitlenmesi giderildi.
+- **Siteler:** Hotlink reddi (403), ara indirme sayfaları ve YouTube'un geçici 403 hatası çözüldü.
+- **Güvenlik:** Tarayıcı eklentisi ile uygulama arasındaki istekler anahtarla doğrulanıyor. Eklenti sürümü uygulamayla eşitlendi.
+
+---
+
 ## [1.5.7] - 2026-11-06
 
 ### İyileştirildi & Düzeltildi

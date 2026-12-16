@@ -594,6 +594,7 @@ public sealed class DownloadManager : IAsyncDisposable
                     task.Status = DownloadStatus.Failed;
                     task.LastErrorMessage = "Torrent motoru başlatılamadı.";
                     _repository.UpdateTaskStatus(task);
+                    _eventBus.Publish(new TaskFailedEvent(taskId, task.LastErrorMessage, false));
                     return;
                 }
             }
@@ -875,6 +876,7 @@ public sealed class DownloadManager : IAsyncDisposable
                     task.Status = DownloadStatus.Failed;
                     task.LastErrorMessage = "Torrent motoru başlatılamadı.";
                     _repository.UpdateTaskStatus(task);
+                    _eventBus.Publish(new TaskFailedEvent(taskId, task.LastErrorMessage, false));
                     return;
                 }
             }

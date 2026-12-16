@@ -89,7 +89,8 @@ public sealed class DownloadProber
             try
             {
                 var rangeResult = await RangeProbeAsync(url, referer, cookies, userAgent, fastProbeCts.Token);
-                if (rangeResult is not null && rangeResult.IsSuccess)
+                // Web sayfası geldiyse diğer yöntemler de aynı sayfayı getirir
+                if (rangeResult is not null && (rangeResult.IsSuccess || rangeResult.ErrorMessage == WebPageInsteadOfFile))
                 {
                     return rangeResult;
                 }
@@ -159,7 +160,7 @@ public sealed class DownloadProber
 
                 IsSuccess = false,
 
-                ErrorMessage = ex.Message
+                ErrorMessage = Exceptions.DownloadErrorClassifier.Describe(ex)
 
             };
 
@@ -301,9 +302,47 @@ public sealed class DownloadProber
 
 
 
-    private async Task<Network.ProbeResult> RangeProbeAsync(
+    private const string WebPageInsteadOfFile = "Site dosya yerine bir web sayfası gönderdi. İndirmeyi tarayıcıda o sayfadan başlatın.";
 
-        string url, string? referer, string? cookies, string? userAgent, CancellationToken ct)
+    // Bu türler hiçbir zaman HTML içermez (.doc/.xls gibi HTML taşıyabilen eski türler bilerek yok)
+    private static readonly HashSet<string> BinaryOnlyExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".exe", ".msi", ".msix", ".zip", ".rar", ".7z", ".gz", ".xz", ".iso", ".img", ".dmg", ".apk", ".xapk",
+        ".pdf", ".docx", ".xlsx", ".pptx", ".mp4", ".mkv", ".webm", ".mp3"
+    };
+
+    /// <summary>
+    /// Tarayıcının da izlediği &lt;meta http-equiv="refresh"&gt; adresini bulur; yalnızca dosyaya giden ve
+    /// HTTPS'den HTTP'ye düşmeyen adresleri kabul eder.
+    /// </summary>
+    private static Uri? FindPageRedirect(string html, string pageUrl)
+    {
+        const System.Text.RegularExpressions.RegexOptions options = System.Text.RegularExpressions.RegexOptions.IgnoreCase;
+        var limit = TimeSpan.FromSeconds(1);
+        var tag = System.Text.RegularExpressions.Regex.Match(html, @"<meta\b[^>]*http-equiv\s*=\s*[""']?refresh\b[^>]*>", options, limit);
+        if (!tag.Success) return null;
+        var link = System.Text.RegularExpressions.Regex.Match(tag.Value, @"\burl\s*=\s*[""']?([^""'>]+)", options, limit);
+        if (!link.Success) return null;
+
+        var page = new Uri(pageUrl);
+        return Uri.TryCreate(page, System.Net.WebUtility.HtmlDecode(link.Groups[1].Value).Trim(), out var target) &&
+               (target.Scheme is "http" or "https") &&
+               !Network.NetworkSecurityPolicy.IsHttpsDowngrade(page, target) &&
+               BinaryOnlyExtensions.Contains(Path.GetExtension(target.AbsolutePath))
+            ? target
+            : null;
+    }
+
+    /// <summary>Örn. get.videolan.org/…/vlc.exe adresi dosya değil, ayna seçme sayfası döner.</summary>
+    private static bool IsWebPageInsteadOfBinary(
+        string fileName, System.Net.Http.Headers.HttpContentHeaders headers, ReadOnlySpan<byte> body) =>
+        BinaryOnlyExtensions.Contains(Path.GetExtension(fileName)) &&
+        headers.ContentType?.MediaType?.Equals("text/html", StringComparison.OrdinalIgnoreCase) == true &&
+        headers.ContentDisposition is null &&
+        System.Text.Encoding.UTF8.GetString(body).TrimStart('\uFEFF', ' ', '\r', '\n', '\t').StartsWith('<');
+
+    private async Task<Network.ProbeResult> RangeProbeAsync(
+        string url, string? referer, string? cookies, string? userAgent, CancellationToken ct, int pageHops = 0)
 
     {
 
@@ -360,6 +399,9 @@ public sealed class DownloadProber
         using (response)
 
         {
+            bool isHtml = response.Content.Headers.ContentType?.MediaType?.Equals("text/html", StringComparison.OrdinalIgnoreCase) == true;
+            var probeBuf = new byte[isHtml ? 32 * 1024 : 64]; // ara sayfadaki yönlendirme <head> içindedir
+            int probeLength = 0;
 
             try
 
@@ -369,9 +411,9 @@ public sealed class DownloadProber
 
                 using var stream = await response.Content.ReadAsStreamAsync(ct);
 
-                var probeBuf = new byte[64];
+                
 
-                _ = await stream.ReadAsync(probeBuf.AsMemory(0, probeBuf.Length), ct);
+                probeLength = await stream.ReadAtLeastAsync(probeBuf, isHtml ? probeBuf.Length : 1, throwOnEndOfStream: false, ct);
 
             }
 
@@ -395,7 +437,7 @@ public sealed class DownloadProber
 
                     IsSuccess = false,
 
-                    ErrorMessage = $"Sunucu {(int)response.StatusCode} ({response.ReasonPhrase}) yanıtı döndü."
+                    ErrorMessage = Exceptions.DownloadErrorClassifier.ClassifyResponse(response).Message
 
                 };
 
@@ -403,7 +445,27 @@ public sealed class DownloadProber
 
 
 
-            return BuildResult(url, finalUrl, response.Headers, response.Content.Headers);
+            var result = BuildResult(url, finalUrl, response.Headers, response.Content.Headers);
+            if (IsWebPageInsteadOfBinary(result.FileName, response.Content.Headers, probeBuf.AsSpan(0, probeLength)))
+            {
+                var target = FindPageRedirect(System.Text.Encoding.UTF8.GetString(probeBuf, 0, probeLength), finalUrl);
+                if (target is not null && pageHops < 3)
+                {
+                    _logger.LogInformation("Ara sayfa gerçek dosyaya yönlendiriyor: {Url} -> {Target}", url, target);
+                    var keepCookies = Network.NetworkSecurityPolicy.ShouldPreserveSensitiveHeaders(new Uri(finalUrl), target);
+                    return await RangeProbeAsync(target.AbsoluteUri, finalUrl, keepCookies ? cookies : null, userAgent, ct, pageHops + 1);
+                }
+
+                _logger.LogWarning("Dosya yerine web sayfası geldi: {Url}", url);
+                return new Network.ProbeResult
+                {
+                    FinalUrl = finalUrl,
+                    FileName = result.FileName,
+                    IsSuccess = false,
+                    ErrorMessage = WebPageInsteadOfFile
+                };
+            }
+            return result;
 
         }
 
@@ -521,7 +583,7 @@ public sealed class DownloadProber
 
             {
 
-                return (null, currentUrl, ex.Message);
+                return (null, currentUrl, Exceptions.DownloadErrorClassifier.Describe(ex));
 
             }
 
@@ -799,7 +861,7 @@ public sealed class DownloadProber
         request.Headers.TryAddWithoutValidation("Accept-Language", "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7");
         request.Headers.TryAddWithoutValidation("Sec-Fetch-Dest", "document");
         request.Headers.TryAddWithoutValidation("Sec-Fetch-Mode", "navigate");
-        request.Headers.TryAddWithoutValidation("Sec-Fetch-Site", "cross-site");
+        request.Headers.TryAddWithoutValidation("Sec-Fetch-Site", Network.FetchSiteHeader.Resolve(referer, url));
         request.Headers.TryAddWithoutValidation("Upgrade-Insecure-Requests", "1");
 
 

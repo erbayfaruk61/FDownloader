@@ -126,4 +126,12 @@ public sealed class YtDlpMediaServiceTests : IDisposable
         Assert.Equal("1080p", metadata.Formats[0].Resolution);
         Assert.Equal(1080, metadata.Formats[0].Height);
     }
+
+    [Theory]
+    [InlineData("ERROR: unable to download video data: HTTP Error 403: Forbidden", true)]
+    [InlineData("ERROR: HTTP Error 404: Not Found", false)]
+    [InlineData("ERROR: Private video", false)]
+    [InlineData(null, false)]
+    public void Yalniz403YenidenDenenir(string? hata, bool beklenen) =>
+        Assert.Equal(beklenen, YtDlpMediaService.IsTemporaryAccessError(hata));
 }

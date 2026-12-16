@@ -213,7 +213,10 @@ public sealed class SegmentWorker
 
             try
             {
-                bytesRead = await stream.ReadAsync(buffer, stallCts.Token);
+                // Düşük hız sınırında küçük okumalar: ilerleme kesik kesik değil, sürekli görünür
+                long limit = _speedLimiter?.LimitBytesPerSecond ?? 0;
+                int readSize = limit > 0 ? (int)Math.Clamp(limit / 8, 512, ReadBufferSize) : ReadBufferSize;
+                bytesRead = await stream.ReadAsync(buffer.AsMemory(0, readSize), stallCts.Token);
             }
             catch (OperationCanceledException) when (!ct.IsCancellationRequested)
             {
@@ -265,7 +268,8 @@ public sealed class SegmentWorker
         {
             if (_segment.DownloadedBytes < _segment.TotalBytes)
             {
-                throw new IOException($"Segment {_segment.Index} akışı sunucu tarafından beklenenden erken kapatıldı! İndirilen: {_segment.DownloadedBytes:N0}/{_segment.TotalBytes:N0} byte");
+                // Ağ hatasıdır; düz IOException fırlatmak "Dosya yazma hatası" diye gösterilmesine yol açıyordu
+                throw new DownloadException(DownloadErrorKind.Transient, $"Segment {_segment.Index} akışı sunucu tarafından beklenenden erken kapatıldı! İndirilen: {_segment.DownloadedBytes:N0}/{_segment.TotalBytes:N0} byte");
             }
         }
     }
@@ -282,7 +286,7 @@ public sealed class SegmentWorker
         request.Headers.TryAddWithoutValidation("Accept-Language", "tr-TR,tr;q=0.9,en-US;q=0.8,en;q=0.7");
         request.Headers.TryAddWithoutValidation("Sec-Fetch-Dest", "document");
         request.Headers.TryAddWithoutValidation("Sec-Fetch-Mode", "navigate");
-        request.Headers.TryAddWithoutValidation("Sec-Fetch-Site", "cross-site");
+        request.Headers.TryAddWithoutValidation("Sec-Fetch-Site", Network.FetchSiteHeader.Resolve(_referer, _url));
         request.Headers.TryAddWithoutValidation("Upgrade-Insecure-Requests", "1");
         if (!string.IsNullOrEmpty(_referer))
             request.Headers.TryAddWithoutValidation("Referer", _referer);

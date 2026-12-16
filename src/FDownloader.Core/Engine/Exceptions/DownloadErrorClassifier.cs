@@ -117,6 +117,41 @@ public static class DownloadErrorClassifier
                (message.Contains("protected", StringComparison.OrdinalIgnoreCase) && message.Contains("stream", StringComparison.OrdinalIgnoreCase));
     }
 
+    /// <summary>Hatanın kullanıcıya gösterilecek gerçek nedenini döner.</summary>
+    public static string Describe(Exception ex)
+    {
+        // İç hatası olmayan HttpRequestException motorun kendi yazdığı, zaten anlaşılır mesajı taşır
+        if (ex is HttpRequestException { InnerException: null, StatusCode: null }) return ex.Message;
+        return ClassifyException(ex).Message;
+    }
+
+    private static string? DescribeConnectionFailure(Exception ex)
+    {
+        for (Exception? e = ex; e != null; e = e.InnerException)
+        {
+            if (e is System.Security.Authentication.AuthenticationException)
+                return "Güvenli bağlantı kurulamadı (SSL/TLS sertifika hatası).";
+
+            if (e is SocketException se)
+            {
+                switch (se.SocketErrorCode)
+                {
+                    case SocketError.HostNotFound or SocketError.NoData or SocketError.TryAgain:
+                        return "Sunucu adresi bulunamadı (DNS). Adres yanlış veya internet bağlantısı yok.";
+                    case SocketError.ConnectionRefused:
+                        return "Sunucu bağlantıyı reddetti (bağlantı noktası kapalı).";
+                    case SocketError.NetworkUnreachable or SocketError.HostUnreachable or SocketError.NetworkDown:
+                        return "Sunucuya ulaşılamıyor. İnternet bağlantınızı kontrol edin.";
+                    case SocketError.ConnectionReset or SocketError.ConnectionAborted:
+                        return "Sunucu bağlantıyı kesti.";
+                    case SocketError.TimedOut:
+                        return "Sunucu yanıt vermedi (zaman aşımı).";
+                }
+            }
+        }
+        return null;
+    }
+
     public static DownloadException ClassifyException(Exception ex)
     {
         if (ex is DownloadException de) return de;
@@ -156,7 +191,7 @@ public static class DownloadErrorClassifier
             {
                 return new DownloadException(
                     DownloadErrorKind.Transient,
-                    "Ağ bağlantısı veri aktarımı sırasında kesildi.",
+                    DescribeConnectionFailure(ex) ?? "Ağ bağlantısı veri aktarımı sırasında kesildi.",
                     inner: ex);
             }
 
@@ -176,11 +211,11 @@ public static class DownloadErrorClassifier
                 inner: ex);
         }
 
-        if (ex is TimeoutException or SocketException)
+        if (ex is TimeoutException or SocketException or OperationCanceledException)
         {
             return new DownloadException(
                 DownloadErrorKind.Transient,
-                "Bağlantı zaman aşımına uğradı veya ağ bağlantısı koptu.",
+                DescribeConnectionFailure(ex) ?? "Sunucu yanıt vermedi (zaman aşımı).",
                 inner: ex);
         }
 
@@ -188,7 +223,7 @@ public static class DownloadErrorClassifier
         {
             return new DownloadException(
                 DownloadErrorKind.Transient,
-                $"Ağ isteği hatası: {ex.Message}",
+                DescribeConnectionFailure(ex) ?? $"Ağ isteği hatası: {ex.Message}",
                 inner: ex);
         }
 

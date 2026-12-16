@@ -45,7 +45,7 @@ public partial class App : Application
 
             // SADECE Windows açılış argümanı (--tray) varsa ve ayarlarda "Açılışta sistem tepsisinde başlat" seçiliyse küçült.
             // Kullanıcı masaüstünden/başlat menüsünden çift tıkladığında hiçbir argüman gelmez; pencere doğrudan ekranda açılır!
-            var startMinimized = hasTrayArg && mainVm.StartMinimizedToTray;
+            var startMinimized = hasTrayArg && mainVm.Settings.StartMinimizedToTray;
 
             var mainWindow = new MainWindow
             {
@@ -87,7 +87,7 @@ public partial class App : Application
             _trayIcon = new TrayIcon
             {
                 ToolTipText = "FDownloader - İndirme Yöneticisi",
-                IsVisible = mainVm.ShowTrayIcon
+                IsVisible = mainVm.Settings.ShowTrayIcon
             };
 
             if (mainWindow.Icon != null)
@@ -119,16 +119,16 @@ public partial class App : Application
             var resumeAllItem = new NativeMenuItem("▶️ Bekleyenleri Başlat");
             resumeAllItem.Click += (_, _) =>
             {
-                if (mainVm.StartAllCommand.CanExecute(null))
-                    mainVm.StartAllCommand.Execute(null);
+                if (mainVm.Commands.StartAllCommand.CanExecute(null))
+                    mainVm.Commands.StartAllCommand.Execute(null);
             };
             nativeMenu.Add(resumeAllItem);
 
             var pauseAllItem = new NativeMenuItem("⏸️ Tümünü Duraklat");
             pauseAllItem.Click += (_, _) =>
             {
-                if (mainVm.PauseAllCommand.CanExecute(null))
-                    mainVm.PauseAllCommand.Execute(null);
+                if (mainVm.Commands.PauseAllCommand.CanExecute(null))
+                    mainVm.Commands.PauseAllCommand.Execute(null);
             };
             nativeMenu.Add(pauseAllItem);
 
@@ -136,7 +136,7 @@ public partial class App : Application
             settingsItem.Click += (_, _) =>
             {
                 mainWindow.BringToFront();
-                mainVm.OpenSettingsDialog();
+                mainVm.Settings.OpenSettingsDialog();
             };
             nativeMenu.Add(settingsItem);
 
@@ -155,11 +155,11 @@ public partial class App : Application
             var icons = new TrayIcons { _trayIcon };
             TrayIcon.SetIcons(this, icons);
 
-            mainVm.PropertyChanged += (_, e) =>
+            mainVm.Settings.PropertyChanged += (_, e) =>
             {
-                if (e.PropertyName == nameof(MainViewModel.ShowTrayIcon))
+                if (e.PropertyName == nameof(SettingsViewModel.ShowTrayIcon))
                 {
-                    _trayIcon.IsVisible = mainVm.ShowTrayIcon;
+                    _trayIcon.IsVisible = mainVm.Settings.ShowTrayIcon;
                 }
             };
         }

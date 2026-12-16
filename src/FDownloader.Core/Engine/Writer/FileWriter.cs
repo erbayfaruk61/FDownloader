@@ -35,7 +35,7 @@ public sealed class FileWriter : IAsyncDisposable
             FileMode.OpenOrCreate,
             FileAccess.ReadWrite,
             FileShare.None,
-            bufferSize: 65536,          // 64 KB buffer
+            bufferSize: 0,              // Ara bellek yok: program aniden kapanırsa "yazıldı" sayılan veri kaybolmaz
             useAsync: true);
 
         // Önceden yer ayırma — parçalanmayı (fragmentation) azaltır

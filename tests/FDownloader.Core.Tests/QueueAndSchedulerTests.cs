@@ -77,6 +77,16 @@ public sealed class QueueAndSchedulerTests : IDisposable
     }
 
     [Fact]
+    public async Task SpeedLimiter_SinirdanBuyukIstek_Kilitlenmez()
+    {
+        // 64 KB'lık okuma, saniyede 32 KB sınırda: ~1 sn sürmeli, sonsuza kadar beklememeli
+        var limiter = new SpeedLimiter(limitBytesPerSecond: 32 * 1024);
+        var sw = Stopwatch.StartNew();
+        await limiter.ThrottleAsync(64 * 1024).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.InRange(sw.ElapsedMilliseconds, 700, 5000);
+    }
+
+    [Fact]
     public async Task DownloadManager_QueueLimit_EnforcesMaxConcurrentDownloads()
     {
         await using var manager = new DownloadManager(

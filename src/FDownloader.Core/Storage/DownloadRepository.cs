@@ -228,12 +228,13 @@ public sealed class DownloadRepository
         cmd.Transaction = tx;
         cmd.CommandText = @"
             UPDATE Segments
-            SET DownloadedBytes = @Downloaded, Status = @Status, RetryCount = @Retry
+            SET EndByte = @End, DownloadedBytes = @Downloaded, Status = @Status, RetryCount = @Retry
             WHERE Id = @Id;";
 
         foreach (var seg in segments)
         {
             cmd.Parameters.Clear();
+            cmd.Parameters.AddWithValue("@End", seg.EndByte); // dinamik bölmede parça kısalır
             cmd.Parameters.AddWithValue("@Downloaded", seg.DownloadedBytes);
             cmd.Parameters.AddWithValue("@Status", (int)seg.Status);
             cmd.Parameters.AddWithValue("@Retry", seg.RetryCount);

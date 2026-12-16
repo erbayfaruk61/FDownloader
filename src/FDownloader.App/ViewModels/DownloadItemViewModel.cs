@@ -250,8 +250,6 @@ public partial class DownloadItemViewModel : ViewModelBase
 
     // ─── Hibrit Başlat / Duraklat Özellikleri ──────────────────────────────
 
-    private static FDownloader.Core.Localization.LocalizationService Loc => FDownloader.Core.Localization.LocalizationService.Instance;
-
 
 
     public string HybridActionIcon => (IsActive && !IsStalled) ? "⏸" : "▶";
@@ -290,20 +288,17 @@ public partial class DownloadItemViewModel : ViewModelBase
 
         {
 
-            if (IsStalled)
-
+            // Gerçek hata, "veri gelmiyor" uyarısından önce gelir
+            if (Status == DownloadStatus.Failed)
             {
-
-                return Loc["Common.ConnectionLost"];
-
+                return string.IsNullOrWhiteSpace(LastErrorMessage)
+                    ? Loc["Common.DownloadFailed"]
+                    : $"⚠️ {LastErrorMessage.ReplaceLineEndings(" ").Trim()}";
             }
 
-            if (Status == DownloadStatus.Failed)
-
+            if (IsStalled)
             {
-
-                return Loc["Common.ConnectionClosed"];
-
+                return Loc["Common.NoData"];
             }
 
             if (IsTorrentMetaSearching && Status == DownloadStatus.Downloading)
@@ -370,6 +365,8 @@ public partial class DownloadItemViewModel : ViewModelBase
     }
 
 
+
+    partial void OnLastErrorMessageChanged(string? value) => OnPropertyChanged(nameof(StatusDisplay));
 
     partial void OnIsStalledChanged(bool value)
 

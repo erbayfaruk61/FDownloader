@@ -45,6 +45,9 @@ public sealed class SpeedLimiter
         if (_limitBytesPerSecond <= 0 || bytes <= 0)
             return;
 
+        // Kova en fazla 1 saniyelik veri tutar; daha büyük istek tek seferde hiç karşılanamaz, parça parça düşülür
+        double remaining = bytes;
+
         while (true)
         {
             ct.ThrowIfCancellationRequested();
@@ -63,14 +66,12 @@ public sealed class SpeedLimiter
                     _lastRefillTimestamp = now;
                 }
 
-                if (_availableTokens >= bytes)
-                {
-                    _availableTokens -= bytes;
-                    return;
-                }
+                double taken = Math.Min(_availableTokens, remaining);
+                _availableTokens -= taken;
+                remaining -= taken;
+                if (remaining < 1) return;
 
-                double needed = bytes - _availableTokens;
-                delayMs = (needed / _limitBytesPerSecond) * 1000.0;
+                delayMs = (remaining / _limitBytesPerSecond) * 1000.0;
             }
 
             if (delayMs > 0)

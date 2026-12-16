@@ -23,10 +23,10 @@ public partial class MainWindow : Window
         {
             if (DataContext is MainViewModel vm)
             {
-                vm.RequestBrowseTorrentFile = BrowseTorrentFileAsync;
+                vm.AddDownload.RequestBrowseTorrentFile = BrowseTorrentFileAsync;
                 vm.RequestBrowseFolder = BrowseFolderAsync;
-                vm.RequestSaveSettingsFile = SaveSettingsFileAsync;
-                vm.RequestOpenSettingsFile = OpenSettingsFileAsync;
+                vm.Settings.RequestSaveSettingsFile = SaveSettingsFileAsync;
+                vm.Settings.RequestOpenSettingsFile = OpenSettingsFileAsync;
                 vm.RequestCloseWindow += () =>
                 {
                     _isExplicitExit = true;
@@ -47,7 +47,7 @@ public partial class MainWindow : Window
                 if (DataContext is MainViewModel vm && e.NewSize.Width > 50)
                 {
                     int barCount = Math.Max(20, (int)((e.NewSize.Width - 8) / 7));
-                    vm.SetHistoryBarCount(barCount);
+                    vm.SpeedGraph.SetHistoryBarCount(barCount);
                 }
             };
         }
@@ -181,7 +181,7 @@ public partial class MainWindow : Window
                     var localPath = file.TryGetLocalPath() ?? file.Path.LocalPath;
                     if (!string.IsNullOrWhiteSpace(localPath))
                     {
-                        await vm.HandleDroppedFileOrUrlAsync(localPath);
+                        await vm.AddDownload.HandleDroppedFileOrUrlAsync(localPath);
                     }
                 }
                 return;
@@ -191,7 +191,7 @@ public partial class MainWindow : Window
             var text = e.DataTransfer.TryGetText();
             if (!string.IsNullOrWhiteSpace(text))
             {
-                await vm.HandleDroppedFileOrUrlAsync(text.Trim());
+                await vm.AddDownload.HandleDroppedFileOrUrlAsync(text.Trim());
             }
         }
         catch { }
@@ -228,7 +228,7 @@ public partial class MainWindow : Window
     {
         if (!_isExplicitExit && DataContext is MainViewModel vm)
         {
-            if (vm.MinimizeToTrayOnClose)
+            if (vm.Settings.MinimizeToTrayOnClose)
             {
                 e.Cancel = true;
                 Hide();
@@ -317,32 +317,32 @@ public partial class MainWindow : Window
         if (DataContext is not MainViewModel vm) return;
 
         // Diyalog açıksa Escape ile kapatılabilsin
-        if (vm.IsDeleteConfirmDialogOpen)
+        if (vm.DeleteDialog.IsDeleteConfirmDialogOpen)
         {
             if (e.Key == Key.Escape)
             {
-                vm.CancelDeleteDialog();
+                vm.DeleteDialog.CancelDeleteDialog();
                 e.Handled = true;
                 return;
             }
             else if (e.Key == Key.Enter)
             {
-                if (vm.DeleteMode == DeleteConfirmMode.ListOnlyPrompt)
+                if (vm.DeleteDialog.DeleteMode == DeleteConfirmMode.ListOnlyPrompt)
                 {
-                    _ = vm.ConfirmDeleteListOnlyAsync();
+                    _ = vm.DeleteDialog.ConfirmDeleteListOnlyAsync();
                     e.Handled = true;
                     return;
                 }
-                else if (vm.DeleteMode == DeleteConfirmMode.DiskAndListPrompt)
+                else if (vm.DeleteDialog.DeleteMode == DeleteConfirmMode.DiskAndListPrompt)
                 {
-                    _ = vm.ConfirmDeleteWithFileAsync();
+                    _ = vm.DeleteDialog.ConfirmDeleteWithFileAsync();
                     e.Handled = true;
                     return;
                 }
-                else if (vm.DeleteMode == DeleteConfirmMode.GeneralChoice)
+                else if (vm.DeleteDialog.DeleteMode == DeleteConfirmMode.GeneralChoice)
                 {
                     // Güvenli varsayılan: Yalnızca listeden kaldır, diskteki dosyayı asla silme!
-                    _ = vm.ConfirmDeleteListOnlyAsync();
+                    _ = vm.DeleteDialog.ConfirmDeleteListOnlyAsync();
                     e.Handled = true;
                     return;
                 }
@@ -370,13 +370,13 @@ public partial class MainWindow : Window
             if (isShift)
             {
                 // Shift + Delete: Diskten ve Listeden Kalıcı Olarak Silme Önerisi
-                vm.RequestPermanentDelete();
+                vm.DeleteDialog.RequestPermanentDelete();
                 e.Handled = true;
             }
             else
             {
                 // Delete: Yalnızca Listeden Kaldırma (Diskten Silmeden) Önerisi
-                vm.RequestListOnlyDelete();
+                vm.DeleteDialog.RequestListOnlyDelete();
                 e.Handled = true;
             }
         }
@@ -431,15 +431,15 @@ public partial class MainWindow : Window
         {
             if (DataContext is MainViewModel vm)
             {
-                vm.RequestDeleteItem(null);
+                vm.DeleteDialog.RequestDeleteItem(null);
                 e.Handled = true;
             }
         }
         else if (e.Key == Key.Space)
         {
-            if (DataContext is MainViewModel vm && vm.ToggleStartPauseSelectedCommand.CanExecute(null))
+            if (DataContext is MainViewModel vm && vm.Commands.ToggleStartPauseSelectedCommand.CanExecute(null))
             {
-                vm.ToggleStartPauseSelectedCommand.Execute(null);
+                vm.Commands.ToggleStartPauseSelectedCommand.Execute(null);
                 e.Handled = true;
             }
         }
@@ -497,7 +497,7 @@ public partial class MainWindow : Window
         {
             if (DataContext is MainViewModel vm)
             {
-                vm.OpenSpeedLimitSettings();
+                vm.Settings.OpenSpeedLimitSettings();
                 e.Handled = true;
             }
         }
@@ -507,7 +507,7 @@ public partial class MainWindow : Window
     {
         if (sender is Control thumb && thumb.Tag is string colName && DataContext is MainViewModel vm)
         {
-            vm.AdjustColumnWidth(colName, e.Vector.X);
+            vm.Columns.AdjustColumnWidth(colName, e.Vector.X);
         }
     }
 
@@ -515,7 +515,7 @@ public partial class MainWindow : Window
     {
         if (sender is Control thumb && thumb.Tag is string colName && DataContext is MainViewModel vm)
         {
-            vm.ResetSingleColumnWidth(colName);
+            vm.Columns.ResetSingleColumnWidth(colName);
         }
     }
 
@@ -523,7 +523,7 @@ public partial class MainWindow : Window
     {
         if (sender is Control c && c.Tag is string themeName && DataContext is MainViewModel vm)
         {
-            vm.SelectTheme(themeName);
+            vm.Appearance.SelectTheme(themeName);
         }
     }
 
@@ -531,7 +531,7 @@ public partial class MainWindow : Window
     {
         if (sender is Control c && c.Tag is string styleName && DataContext is MainViewModel vm)
         {
-            vm.SelectProgressStyle(styleName);
+            vm.Appearance.SelectProgressStyle(styleName);
         }
     }
 
@@ -569,10 +569,10 @@ public partial class MainWindow : Window
                 _activeHoveredProgressStyle = null;
                 _progressPreviewTimer?.Stop();
 
-                vm.PreviewProgressKlasik = 65;
-                vm.PreviewProgressGradyan = 65;
-                vm.PreviewProgressNeon = 65;
-                vm.PreviewProgressInce = 65;
+                vm.Appearance.PreviewProgressKlasik = 65;
+                vm.Appearance.PreviewProgressGradyan = 65;
+                vm.Appearance.PreviewProgressNeon = 65;
+                vm.Appearance.PreviewProgressInce = 65;
             }
         }
     }
@@ -603,16 +603,16 @@ public partial class MainWindow : Window
         switch (_activeHoveredProgressStyle)
         {
             case "Klasik":
-                vm.PreviewProgressKlasik = _hoverProgressValue;
+                vm.Appearance.PreviewProgressKlasik = _hoverProgressValue;
                 break;
             case "Gradyan":
-                vm.PreviewProgressGradyan = _hoverProgressValue;
+                vm.Appearance.PreviewProgressGradyan = _hoverProgressValue;
                 break;
             case "Neon":
-                vm.PreviewProgressNeon = _hoverProgressValue;
+                vm.Appearance.PreviewProgressNeon = _hoverProgressValue;
                 break;
             case "Ince":
-                vm.PreviewProgressInce = _hoverProgressValue;
+                vm.Appearance.PreviewProgressInce = _hoverProgressValue;
                 break;
         }
     }

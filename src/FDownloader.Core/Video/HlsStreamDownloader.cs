@@ -258,7 +258,7 @@ public sealed class HlsStreamDownloader
         catch (Exception ex)
         {
             _logger.LogError(ex, "HLS akış indirme başarısız (#{TaskId})", taskId);
-            _eventBus.Publish(new TaskFailedEvent(taskId, ex.Message, false));
+            _eventBus.Publish(new TaskFailedEvent(taskId, Engine.Exceptions.DownloadErrorClassifier.Describe(ex), false));
             throw;
         }
         finally

@@ -45,6 +45,7 @@ public class BrowserBridgeServiceTests
         if (!bridge.IsRunning) return;
 
         using var client = new HttpClient();
+        client.DefaultRequestHeaders.Add("X-Bridge-Token", bridge.SessionToken);
         var payload = new BrowserDownloadRequest
         {
             Url = "https://example.com/downloads/archive.7z",
@@ -122,6 +123,7 @@ public class BrowserBridgeServiceTests
         if (!bridge.IsRunning) return;
 
         using var client = new HttpClient();
+        client.DefaultRequestHeaders.Add("X-Bridge-Token", bridge.SessionToken);
         var payload = new BrowserDownloadRequest
         {
             Url = "javascript:alert(1)"
@@ -129,5 +131,70 @@ public class BrowserBridgeServiceTests
 
         var response = await client.PostAsync("http://127.0.0.1:9666/download", JsonContent.Create(payload));
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task TokenOlmadanIndirmeIstegiReddedilir()
+    {
+        var eventBus = new DownloadEventBus();
+        var captured = new List<BrowserDownloadCapturedEvent>();
+        eventBus.Subscribe<BrowserDownloadCapturedEvent>(e => captured.Add(e));
+        using var bridge = new BrowserBridgeService(eventBus, NullLogger<BrowserBridgeService>.Instance);
+        bridge.Start();
+
+        if (!bridge.IsRunning) return;
+
+        using var client = new HttpClient();
+        var payload = new { url = "https://example.com/a.zip" };
+
+        var noToken = await client.PostAsync("http://127.0.0.1:9666/download", JsonContent.Create(payload));
+        Assert.Equal(HttpStatusCode.Unauthorized, noToken.StatusCode);
+
+        using var wrongToken = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:9666/download/batch");
+        wrongToken.Headers.Add("X-Bridge-Token", "yanlis-anahtar");
+        wrongToken.Content = JsonContent.Create(new { items = new[] { payload } });
+        var wrongResponse = await client.SendAsync(wrongToken);
+        Assert.Equal(HttpStatusCode.Unauthorized, wrongResponse.StatusCode);
+
+        await Task.Delay(100);
+        Assert.Empty(captured);
+    }
+
+    [Fact]
+    public async Task NullOriginReddedilirVeCorsBasligiVerilmez()
+    {
+        var eventBus = new DownloadEventBus();
+        using var bridge = new BrowserBridgeService(eventBus, NullLogger<BrowserBridgeService>.Instance);
+        bridge.Start();
+
+        if (!bridge.IsRunning) return;
+
+        using var client = new HttpClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, "http://127.0.0.1:9666/ping");
+        request.Headers.Add("Origin", "null");
+        request.Content = JsonContent.Create(new { version = "1.0.0" });
+
+        var response = await client.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
+    [Fact]
+    public async Task EklentiOriginiPingYanitindaTokenAlir()
+    {
+        var eventBus = new DownloadEventBus();
+        using var bridge = new BrowserBridgeService(eventBus, NullLogger<BrowserBridgeService>.Instance);
+        bridge.Start();
+
+        if (!bridge.IsRunning) return;
+
+        using var client = new HttpClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "http://127.0.0.1:9666/health");
+        request.Headers.Add("Origin", "chrome-extension://abcdefghijklmnopabcdefghijklmnop");
+
+        var response = await client.SendAsync(request);
+        Assert.True(response.IsSuccessStatusCode);
+        using var doc = System.Text.Json.JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(bridge.SessionToken, doc.RootElement.GetProperty("bridgeToken").GetString());
     }
 }

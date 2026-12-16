@@ -286,9 +286,9 @@ public sealed class LocalizationService : INotifyPropertyChanged
 
         ["Common.Cancelled"] = "İptal edildi",
 
-        ["Common.ConnectionLost"] = "⚠️ Bağlantı Koptu",
+        ["Common.NoData"] = "⚠️ Sunucudan veri gelmiyor",
 
-        ["Common.ConnectionClosed"] = "⚠️ Bağlantı Kesildi",
+        ["Common.DownloadFailed"] = "⚠️ İndirme başarısız (neden bildirilmedi)",
 
         ["Common.SearchingMeta"] = "🔍 Meta Verisi Aranıyor...",
 
@@ -1172,9 +1172,9 @@ public sealed class LocalizationService : INotifyPropertyChanged
 
         ["Common.Cancelled"] = "Cancelled",
 
-        ["Common.ConnectionLost"] = "⚠️ Connection Lost",
+        ["Common.NoData"] = "⚠️ No data received",
 
-        ["Common.ConnectionClosed"] = "⚠️ Disconnected",
+        ["Common.DownloadFailed"] = "⚠️ Download failed (no reason given)",
 
         ["Common.SearchingMeta"] = "🔍 Searching Metadata...",
 

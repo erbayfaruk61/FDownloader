@@ -71,7 +71,7 @@ $appContent = $appContent -replace '<AssemblyVersion>[^<]+</AssemblyVersion>', "
 $appContent = $appContent -replace '<FileVersion>[^<]+</FileVersion>', "<FileVersion>$targetVer.0</FileVersion>"
 Set-Content $appCsprojPath -Value $appContent -Encoding utf8
 
-$vmPath = Join-Path $rootDir "src/FDownloader.App/ViewModels/MainViewModel.cs"
+$vmPath = Join-Path $rootDir "src/FDownloader.App/ViewModels/BrowserExtensionViewModel.cs"
 if (Test-Path $vmPath) {
     $vmContent = Get-Content $vmPath -Raw -Encoding utf8
     $vmContent = $vmContent -replace 'public const string TargetExtensionVersion = "[^"]+";', "public const string TargetExtensionVersion = `"$targetVer`";"

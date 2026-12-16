@@ -298,6 +298,10 @@ public sealed class HttpDownloader : IDisposable
                 _task.SegmentCount = _task.Segments.Count;
                 _repository.AddSegments(_task.Segments);
             }
+            else
+            {
+                PrepareSegmentsForResume();
+            }
 
             _repository.UpdateTaskStatus(_task);
 
@@ -403,7 +407,7 @@ public sealed class HttpDownloader : IDisposable
                                     segmentToDownload.Status = SegmentStatus.Downloading;
                                     try
                                     {
-                                        _repository.SaveSegmentProgress(new[] { segmentToDownload });
+                                        _repository.AddSegments(new[] { segmentToDownload });
                                     }
                                     catch { }
                                     _logger.LogInformation(
@@ -459,7 +463,17 @@ public sealed class HttpDownloader : IDisposable
                 }, cancellationToken));
             }
 
-            var workerResults = await System.Threading.Tasks.Task.WhenAll(workerTasks);
+            bool[] workerResults;
+            try
+            {
+                workerResults = await System.Threading.Tasks.Task.WhenAll(workerTasks);
+            }
+            catch (DownloadException ex) when (!cancellationToken.IsCancellationRequested && _task.Segments.All(s => s.Status == SegmentStatus.Completed))
+            {
+                // Bağlantı sayısını sınırlayan sunucuda reddedilen parçaları diğer bağlantılar tamamladı: indirme eksiksiz
+                _logger.LogWarning("Bazı bağlantılar reddedildi ama tüm parçalar tamamlandı: Görev #{Id} ({Msg})", _task.Id, ex.Message);
+                workerResults = [];
+            }
             progressCts.Cancel();
             try { await progressReportingTask; } catch { }
 
@@ -580,7 +594,7 @@ public sealed class HttpDownloader : IDisposable
             }
             else
             {
-                string msg = downloadEx?.Message ?? ex.Message;
+                string msg = downloadEx?.Message ?? DownloadErrorClassifier.Describe(ex);
                 bool isRetrying = downloadEx?.Kind == DownloadErrorKind.Transient || downloadEx?.Kind == DownloadErrorKind.TooManyRequests;
 
                 _logger.LogError(ex, "İndirme başarısız oldu: {Task} ({Msg})", _task.Id, msg);
@@ -597,6 +611,31 @@ public sealed class HttpDownloader : IDisposable
                 await writer.DisposeAsync();
             }
         }
+    }
+
+    /// <summary>
+    /// Önceki çalışmadan kalan parçaları yeniden indirilebilir hale getirir.
+    /// Program aniden kapandığında parçalar "indiriliyor" kalır ve hiçbir bağlantı onları almaz.
+    /// </summary>
+    private void PrepareSegmentsForResume()
+    {
+        bool tempMissing = string.IsNullOrEmpty(_task.TempFilePath) || !File.Exists(_task.TempFilePath);
+        foreach (var s in _task.Segments)
+        {
+            // Geçici dosya silinmişse hiçbir parçanın verisi yoktur
+            // Parçalı indirme desteklemeyen sunucu ise yarım parçayı hep baştan gönderir
+            if (tempMissing || (!_task.SupportsRange && s.Status != SegmentStatus.Completed))
+            {
+                s.DownloadedBytes = 0;
+                s.Status = SegmentStatus.Pending;
+            }
+            else if (s.Status == SegmentStatus.Downloading ||
+                     (s.Status == SegmentStatus.Completed && _task.TotalBytes > 0 && s.RemainingBytes > 0))
+            {
+                s.Status = SegmentStatus.Pending;
+            }
+        }
+        _task.DownloadedBytes = _task.Segments.Sum(s => s.DownloadedBytes);
     }
 
     private async Task StartProgressReportingLoopAsync(CancellationToken cancellationToken)

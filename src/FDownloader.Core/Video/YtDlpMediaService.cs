@@ -344,6 +344,16 @@ public sealed class YtDlpMediaService : IDisposable
         return Task.FromResult(false);
     }
 
+    private const int MaxMediaAttempts = 3;
+
+    /// <summary>
+    /// YouTube ara sıra geçerli bağlantıya da 403 döner; yt-dlp yeniden çalışınca taze bağlantı alır ve genelde geçer.
+    /// </summary>
+    public static bool IsTemporaryAccessError(string? error) =>
+        error is not null &&
+        (error.Contains("HTTP Error 403", StringComparison.OrdinalIgnoreCase) ||
+         error.Contains("403: Forbidden", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>
     /// yt-dlp hata çıktısını analiz ederek kullanıcı dostu Türkçe hata mesajına dönüştürür.
     /// </summary>
@@ -793,7 +803,8 @@ public sealed class YtDlpMediaService : IDisposable
         bool isPlaylist,
         string? customTitle,
         string? formatSpecifier,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        int attempt = 1)
     {
         if (string.IsNullOrWhiteSpace(url) || !IsUrlSchemeAllowed(url))
         {
@@ -929,9 +940,9 @@ public sealed class YtDlpMediaService : IDisposable
         try
         {
             proc.Start();
-
+            // Hata çıktısı baştan okunur; sona bırakılırsa tampon dolduğunda yt-dlp kilitlenebilir
+            var stderrTask = proc.StandardError.ReadToEndAsync(cancellationToken);
             var stopwatch = Stopwatch.StartNew();
-
             string? downloadedFilePath = null;
 
             // Canlı çıktı dinleme
@@ -1036,7 +1047,18 @@ public sealed class YtDlpMediaService : IDisposable
                     _eventBus.Publish(new TaskCancelledEvent(taskId));
                     return;
                 }
-                var err = await proc.StandardError.ReadToEndAsync(cancellationToken);
+                var err = await stderrTask;
+                _logger.LogWarning("yt-dlp başarısız (#{TaskId}, deneme {Attempt}/{Max}): {Error}", taskId, attempt, MaxMediaAttempts, err.Trim());
+
+                if (attempt < MaxMediaAttempts && IsTemporaryAccessError(err))
+                {
+                    var delay = TimeSpan.FromSeconds(3 * attempt);
+                    _eventBus.Publish(new TaskRetryingEvent(taskId, attempt + 1, delay));
+                    await Task.Delay(delay, cancellationToken);
+                    await DownloadMediaAsync(taskId, url, outputDirectory, isAudioOnlyMp3, isPlaylist, customTitle, formatSpecifier, cancellationToken, attempt + 1);
+                    return;
+                }
+
                 var userMessage = FormatTurkishErrorMessage(err, proc.ExitCode);
                 _eventBus.Publish(new TaskFailedEvent(taskId, userMessage, false));
             }
@@ -1049,7 +1071,7 @@ public sealed class YtDlpMediaService : IDisposable
         catch (Exception ex)
         {
             _logger.LogError(ex, "Medya indirme sırasında hata alındı (#{TaskId})", taskId);
-            _eventBus.Publish(new TaskFailedEvent(taskId, ex.Message, false));
+            _eventBus.Publish(new TaskFailedEvent(taskId, Engine.Exceptions.DownloadErrorClassifier.Describe(ex), false));
         }
         finally
         {
