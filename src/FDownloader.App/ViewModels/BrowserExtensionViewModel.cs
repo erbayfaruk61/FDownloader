@@ -34,7 +34,7 @@ public partial class BrowserExtensionViewModel : ViewModelBase
         string.IsNullOrWhiteSpace(ExpectedExtensionVersion) ? $"v{TargetExtensionVersion}" : $"v{ExpectedExtensionVersion.TrimStart('v')}";
 
     [ObservableProperty] private bool _isExtensionUpdateRequiredModalOpen = false;
-    public const string TargetExtensionVersion = "2.0.32";
+    public const string TargetExtensionVersion = "2.0.33";
     public const double ExtensionHeartbeatTimeoutSeconds = 65.0;
     public const string ExtensionStatusColorWaiting = "#334155";      // Slate koyu mavi/gri (Tarayıcı bekleniyor)
     public const string ExtensionStatusColorOutdated = "#F59E0B";     // Turuncu (Güncelleme gerekli)

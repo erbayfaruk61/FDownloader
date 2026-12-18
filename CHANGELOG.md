@@ -5,6 +5,12 @@ Format, [Keep a Changelog](https://keepachangelog.com/tr/1.0.0/) standardına da
 
 ---
 
+## [2.0.33] - 2026-12-18
+
+- **WeTransfer:** Yeni WeTransfer indirme adresleri FDownloader'a aktarılırken 404 hatası veriyordu; bu adresler artık tarayıcıya bırakılıyor. Düzeltme eklentidedir, eklentinin güncellenmesi gerekir.
+
+---
+
 ## [2.0.32] - 2026-12-16
 
 - **Hata mesajları:** İndirme hatalarında gerçek sebep gösteriliyor; tamamlanan dosya yanlışlıkla "başarısız" sayılmıyor.

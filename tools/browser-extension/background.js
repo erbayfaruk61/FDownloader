@@ -193,7 +193,28 @@ function isDomainExcluded(url, referrer, excludedList) {
   return false;
 }
 
+// Dosyayı sunucu değil tarayıcıdaki servis çalışanı üretir; FDownloader'ın doğrudan isteği 404 alır, tarayıcıya bırakılır
+const BROWSER_ONLY_DOWNLOAD_PATHS = [
+  { host: "wetransfer.com", pathPrefix: "/download/local-bartender" }
+];
+
+function isBrowserOnlyDownload(urlStr) {
+  if (!urlStr) return false;
+  try {
+    const u = new URL(urlStr);
+    const host = u.hostname.toLowerCase();
+    return BROWSER_ONLY_DOWNLOAD_PATHS.some(p =>
+      (host === p.host || host.endsWith("." + p.host)) && u.pathname.toLowerCase().startsWith(p.pathPrefix));
+  } catch (e) {
+    return false;
+  }
+}
+
 function shouldCapture(downloadItem, allowedExtensions, minSizeBytes = 0, excludedDomains = []) {
+  if (isBrowserOnlyDownload(downloadItem.url) || isBrowserOnlyDownload(downloadItem.finalUrl)) {
+    return false;
+  }
+
   // 1. Hariç tutulan alan adları kontrolü (Kullanıcı listesi + yerleşik e-fatura/güvenlikli alan adları)
   const combinedExcluded = Array.from(new Set([...DEFAULT_EXCLUDED_DOMAINS, ...(excludedDomains || [])]));
   if (isDomainExcluded(downloadItem.url, downloadItem.referrer, combinedExcluded) ||
