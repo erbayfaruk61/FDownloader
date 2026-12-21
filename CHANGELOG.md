@@ -5,6 +5,14 @@ Format, [Keep a Changelog](https://keepachangelog.com/tr/1.0.0/) standardına da
 
 ---
 
+## [2.0.34] - 2026-12-21
+
+- **Üst çubuk:** Butonlar ikonlu ve açıklamalı (tooltip) hale getirildi; dar pencerede çakışma giderildi.
+- **Turbo MP3:** Liste parametreli video bağlantıları yalnızca tek video olarak iniyor.
+- **Güncelleme:** Eski bir GitHub sürümü yanlışlıkla "yeni sürüm" olarak gösterilmiyordu; sürümler artık gerçekten karşılaştırılıyor.
+
+---
+
 ## [2.0.33] - 2026-12-18
 
 - **WeTransfer:** Yeni WeTransfer indirme adresleri FDownloader'a aktarılırken 404 hatası veriyordu; bu adresler artık tarayıcıya bırakılıyor. Düzeltme eklentidedir, eklentinin güncellenmesi gerekir.

@@ -1063,6 +1063,12 @@ public sealed class LocalizationService : INotifyPropertyChanged
         ["Toolbar.ClipboardWatcher"] = "📋 Pano İzleyici",
         ["Toolbar.TurboMp3Mode"] = "⚡ Turbo MP3",
         ["Toolbar.TurboMp3ModeTip"] = "Turbo MP3 Modu: Açıkken panodan veya tarayıcıdan yakalanan medya bağlantıları doğrudan MP3 olarak ayarlanır.",
+        ["Toolbar.AddTip"] = "Yeni indirme ekle (Ctrl+N)",
+        ["Toolbar.StartAllTip"] = "Bekleyen ve duraklatılmış tüm indirmeleri başlat (Ctrl+S)",
+        ["Toolbar.PauseAllTip"] = "Tüm aktif indirmeleri duraklat (Ctrl+P)",
+        ["Toolbar.DeleteTip"] = "Seçili indirmeyi sil (diskten silme seçeneğiyle)",
+        ["Toolbar.SettingsTip"] = "Ayarlar, hız sınırları ve site yakalayıcı (Ctrl+O)",
+        ["Toolbar.ClipboardWatcherTip"] = "Pano izleyici: Kopyaladığınız indirme bağlantılarını otomatik yakalar",
 
         ["Graph.CurrentSpeed"] = "⚡ Anlık:",
 
@@ -1949,6 +1955,12 @@ public sealed class LocalizationService : INotifyPropertyChanged
         ["Toolbar.ClipboardWatcher"] = "📋 Clipboard Monitor",
         ["Toolbar.TurboMp3Mode"] = "⚡ Turbo MP3",
         ["Toolbar.TurboMp3ModeTip"] = "Turbo MP3 Mode: When enabled, media links captured from clipboard or browser default directly to MP3.",
+        ["Toolbar.AddTip"] = "Add new download (Ctrl+N)",
+        ["Toolbar.StartAllTip"] = "Start all pending and paused downloads (Ctrl+S)",
+        ["Toolbar.PauseAllTip"] = "Pause all active downloads (Ctrl+P)",
+        ["Toolbar.DeleteTip"] = "Delete selected download (with option to delete from disk)",
+        ["Toolbar.SettingsTip"] = "Settings, speed limits and site grabber (Ctrl+O)",
+        ["Toolbar.ClipboardWatcherTip"] = "Clipboard monitor: automatically captures copied download links",
 
         ["Graph.CurrentSpeed"] = "⚡ Speed:",
 

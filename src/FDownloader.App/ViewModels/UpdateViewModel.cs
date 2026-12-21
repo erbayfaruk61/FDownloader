@@ -108,7 +108,7 @@ public partial class UpdateViewModel : ViewModelBase
             if (info != null)
             {
                 var targetVer = $"v{info.TargetFullRelease.Version}";
-                if (!targetVer.TrimStart('v').Equals(AppVersionText.TrimStart('v'), StringComparison.OrdinalIgnoreCase))
+                if (UpdateService.IsNewerVersion(targetVer, AppVersionText))
                 {
                     _availableUpdateInfo = info;
                     IsUpdateAvailable = true;
@@ -122,8 +122,7 @@ public partial class UpdateViewModel : ViewModelBase
 
             // Canlı GitHub Releases kontrolü (Geliştirici modunda da çalışır)
             var latest = await _updateService.FetchLatestGitHubReleaseAsync();
-            if (latest != null && !string.IsNullOrWhiteSpace(latest.TagName) &&
-                !latest.TagName.TrimStart('v').Equals(AppVersionText.TrimStart('v'), StringComparison.OrdinalIgnoreCase))
+            if (latest != null && UpdateService.IsNewerVersion(latest.TagName, AppVersionText))
             {
                 IsUpdateAvailable = true;
                 UpdateVersionText = latest.TagName;
@@ -323,7 +322,7 @@ public partial class UpdateViewModel : ViewModelBase
             if (info != null)
             {
                 var targetVer = $"v{info.TargetFullRelease.Version}";
-                if (!targetVer.TrimStart('v').Equals(AppVersionText.TrimStart('v'), StringComparison.OrdinalIgnoreCase))
+                if (UpdateService.IsNewerVersion(targetVer, AppVersionText))
                 {
                     _availableUpdateInfo = info;
                     await Dispatcher.UIThread.InvokeAsync(async () =>
@@ -346,8 +345,7 @@ public partial class UpdateViewModel : ViewModelBase
             {
                 // Canlı GitHub Releases kontrolü (Hem kurulu hem taşınabilir/geliştirici modları için)
                 var latest = await _updateService.FetchLatestGitHubReleaseAsync();
-                if (latest != null && !string.IsNullOrWhiteSpace(latest.TagName) &&
-                    !latest.TagName.TrimStart('v').Equals(AppVersionText.TrimStart('v'), StringComparison.OrdinalIgnoreCase))
+                if (latest != null && UpdateService.IsNewerVersion(latest.TagName, AppVersionText))
                 {
                     await Dispatcher.UIThread.InvokeAsync(async () =>
                     {

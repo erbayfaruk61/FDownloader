@@ -22,7 +22,60 @@
         <KeyBinding Gesture="F1" Command="{Binding Wizard.OpenFirstRunWizardCommand}" />
     </Window.KeyBindings>
 
+    <Window.Resources>
+        <!-- Minimalist çizgi ikonları (Lucide tarzı, 24x24) -->
+        <StreamGeometry x:Key="IcoPlay">M6 3 L20 12 L6 21 Z</StreamGeometry>
+        <StreamGeometry x:Key="IcoPause">M14 4 H18 V20 H14 Z M6 4 H10 V20 H6 Z</StreamGeometry>
+        <StreamGeometry x:Key="IcoTrash">M3 6 H21 M19 6 V20 C19 21 18 22 17 22 H7 C6 22 5 21 5 20 V6 M8 6 V4 C8 3 9 2 10 2 H14 C15 2 16 3 16 4 V6 M10 11 V17 M14 11 V17</StreamGeometry>
+        <StreamGeometry x:Key="IcoSettings">M21 4 H14 M10 4 H3 M21 12 H12 M8 12 H3 M21 20 H16 M12 20 H3 M14 2 V6 M8 10 V14 M16 18 V22</StreamGeometry>
+        <StreamGeometry x:Key="IcoPlus">M12 5 V19 M5 12 H19</StreamGeometry>
+        <StreamGeometry x:Key="IcoClipboard">M9 2 H15 V6 H9 Z M15 4 H18 C19 4 20 5 20 6 V20 C20 21 19 22 18 22 H6 C5 22 4 21 4 20 V6 C4 5 5 4 6 4 H9 M9 14 L11 16 L15 12</StreamGeometry>
+        <StreamGeometry x:Key="IcoZap">M13 2 L3 14 H12 L11 22 L21 10 H12 Z</StreamGeometry>
+    </Window.Resources>
+
     <Window.Styles>
+        <!-- Araç çubuğu ikon butonları -->
+        <Style Selector="Button.tbIcon, ToggleButton.tbIcon">
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Foreground" Value="#9AA4B2" />
+        </Style>
+        <Style Selector="Button.tbIcon:pointerover /template/ ContentPresenter, ToggleButton.tbIcon:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#22FFFFFF" />
+        </Style>
+        <Style Selector="Button.tbIcon:disabled, ToggleButton.tbIcon:disabled">
+            <Setter Property="Opacity" Value="0.35" />
+        </Style>
+        <Style Selector="ToggleButton.tbIcon:checked">
+            <Setter Property="Foreground" Value="#38BDF8" />
+        </Style>
+        <Style Selector="ToggleButton.tbIcon:checked /template/ ContentPresenter">
+            <Setter Property="Background" Value="#1F38BDF8" />
+        </Style>
+        <Style Selector="ToggleButton.tbTurbo:checked">
+            <Setter Property="Foreground" Value="#F59E0B" />
+        </Style>
+        <Style Selector="ToggleButton.tbTurbo:checked /template/ ContentPresenter">
+            <Setter Property="Background" Value="#26F59E0B" />
+        </Style>
+        <Style Selector="Path.tbPath">
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="StrokeThickness" Value="1.8" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="Stroke" Value="{Binding $parent[ContentControl].Foreground}" />
+        </Style>
+
         <Style Selector="Thumb.colResizer">
             <Setter Property="Width" Value="10" />
             <Setter Property="HorizontalAlignment" Value="Right" />
@@ -184,7 +237,7 @@
                             <Button Command="{Binding Update.OpenUpdateDialogCommand}" Background="Transparent" BorderThickness="0" Padding="0" Cursor="Hand">
                                 <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                                     <TextBlock Text="🚀" FontSize="12" VerticalAlignment="Center" />
-                                    <TextBlock Text="{Binding Update.UpdateVersionText, StringFormat='Yeni Sürüm ({0}) - İncele &amp; Güncelle'}" Foreground="White" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding Update.UpdateVersionText, StringFormat='Yeni Sürüm ({0}) - İncele &amp; Güncelle'}" Foreground="White" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" MaxWidth="230" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                             </Button>
                         </Border>
@@ -200,68 +253,64 @@
                         <Separator Width="1" Height="20" Margin="4,0" VerticalAlignment="Center" />
 
                         <!-- Yeni İndirme Ekle -->
-                        <Button Command="{Binding AddDownload.OpenAddDownloadDialogCommand}" Background="{Binding Appearance.ThemeAccentBg}" Foreground="{Binding Appearance.ThemeAccentFg}" FontWeight="SemiBold" Padding="14,6" Height="34" VerticalAlignment="Center"
+                        <Button Command="{Binding AddDownload.OpenAddDownloadDialogCommand}" Classes="tbIcon" Background="{Binding Appearance.ThemeAccentBg}" Foreground="{Binding Appearance.ThemeAccentFg}"
+                                ToolTip.Tip="{Binding Loc[Toolbar.AddTip], FallbackValue='Yeni indirme ekle (Ctrl+N)'}"
                                 AutomationProperties.Name="Yeni İndirme Ekle" AutomationProperties.HelpText="Yeni URL veya dosya indirme görevi ekler">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Text="➕" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding Loc[Common.Add], FallbackValue='Ekle'}" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <Path Classes="tbPath" Data="{StaticResource IcoPlus}" />
                         </Button>
                     </StackPanel>
 
-                    <!-- Orta Bölüm: İşlem Butonları (Toolbar Ortalanmış Buton Grubu) -->
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <!-- Toplu İşlem Butonları -->
-                        <Button Command="{Binding Commands.StartAllCommand}" ToolTip.Tip="Bekleyen ve duraklatılmış tüm indirmeleri başlatır" Padding="10,6" Height="34" VerticalAlignment="Center"
+                    <!-- Orta Bölüm: İşlem Butonları (ikon, üzerine gelince açıklama) -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Button Classes="tbIcon" Command="{Binding Commands.StartAllCommand}"
+                                ToolTip.Tip="{Binding Loc[Toolbar.StartAllTip], FallbackValue='Bekleyen ve duraklatılmış tüm indirmeleri başlat (Ctrl+S)'}"
                                 AutomationProperties.Name="Bekleyen Tüm İndirmeleri Başlat">
-                            <TextBlock Text="{Binding Loc[Settings.StartPending], FallbackValue='▶ Bekleyenleri Başlat'}" VerticalAlignment="Center" />
+                            <Path Classes="tbPath" Data="{StaticResource IcoPlay}" />
                         </Button>
-                        <Button Command="{Binding Commands.PauseAllCommand}" ToolTip.Tip="Tüm aktif indirmeleri duraklatır" Padding="10,6" Height="34" VerticalAlignment="Center"
+                        <Button Classes="tbIcon" Command="{Binding Commands.PauseAllCommand}"
+                                ToolTip.Tip="{Binding Loc[Toolbar.PauseAllTip], FallbackValue='Tüm aktif indirmeleri duraklat (Ctrl+P)'}"
                                 AutomationProperties.Name="Tüm Aktif İndirmeleri Duraklat">
-                            <TextBlock Text="{Binding Loc[Toolbar.PauseAllShort], FallbackValue='⏸ Tümünü Duraklat'}" VerticalAlignment="Center" />
+                            <Path Classes="tbPath" Data="{StaticResource IcoPause}" />
                         </Button>
-                        <Separator Width="1" Height="20" Margin="4,0" VerticalAlignment="Center" />
 
-                        <!-- Hibrit Başlat / Duraklat Butonu -->
-                        <Button Command="{Binding Commands.ToggleStartPauseSelectedCommand}" 
-                                ToolTip.Tip="{Binding Commands.SelectedHybridTooltip}" 
-                                Padding="12,6" Height="34" VerticalAlignment="Center"
+                        <Separator Width="1" Height="18" Margin="6,0" VerticalAlignment="Center" />
+
+                        <!-- Hibrit Başlat / Duraklat (seçili indirme) -->
+                        <Button Classes="tbIcon" Command="{Binding Commands.ToggleStartPauseSelectedCommand}"
+                                ToolTip.Tip="{Binding Commands.SelectedHybridTooltip}"
                                 AutomationProperties.Name="Seçili İndirmeyi Başlat veya Duraklat">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Commands.SelectedHybridIcon}" Foreground="{Binding Commands.SelectedHybridColor}" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding Commands.SelectedHybridText}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <TextBlock Text="{Binding Commands.SelectedHybridIcon}" Foreground="{Binding Commands.SelectedHybridColor}" FontWeight="Bold" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Button>
-                        <Button Command="{Binding DeleteDialog.RequestDeleteSelectedCommand}" ToolTip.Tip="Seçileni Sil (Diskten silme seçeneğiyle)" Padding="10,6" Height="34" VerticalAlignment="Center"
+                        <Button Classes="tbIcon" Command="{Binding DeleteDialog.RequestDeleteSelectedCommand}"
+                                ToolTip.Tip="{Binding Loc[Toolbar.DeleteTip], FallbackValue='Seçili indirmeyi sil (diskten silme seçeneğiyle)'}"
                                 AutomationProperties.Name="Seçili İndirmeyi Sil">
-                            <TextBlock Text="{Binding Loc[Common.Delete], FallbackValue='🗑 Sil'}" VerticalAlignment="Center" />
+                            <Path Classes="tbPath" Data="{StaticResource IcoTrash}" />
                         </Button>
-                        <Separator Width="1" Height="20" Margin="4,0" VerticalAlignment="Center" />
 
-                        <!-- Ayarlar -->
-                        <Button Command="{Binding Settings.OpenSettingsDialogCommand}" ToolTip.Tip="Ayarlar, Hız Sınırları ve Site Yakalayıcı" Padding="12,6" Height="34" VerticalAlignment="Center"
+                        <Separator Width="1" Height="18" Margin="6,0" VerticalAlignment="Center" />
+
+                        <Button Classes="tbIcon" Command="{Binding Settings.OpenSettingsDialogCommand}"
+                                ToolTip.Tip="{Binding Loc[Toolbar.SettingsTip], FallbackValue='Ayarlar, hız sınırları ve site yakalayıcı (Ctrl+O)'}"
                                 AutomationProperties.Name="Ayarlar Penceresini Aç">
-                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <TextBlock Text="⚙️" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding Loc[Common.Settings], FallbackValue='Ayarlar'}" VerticalAlignment="Center" />
-                            </StackPanel>
+                            <Path Classes="tbPath" Data="{StaticResource IcoSettings}" />
                         </Button>
                     </StackPanel>
 
                     <!-- Sağ Taraf: Pano İzleyici, Turbo MP3 ve Toplam Hız Rozeti -->
-                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                        <!-- Pano İzleme Anahtarı -->
-                        <Border Background="{Binding Appearance.ThemeCardBg}" BorderBrush="{Binding Appearance.ThemeBorderColor}" BorderThickness="1" CornerRadius="6" Padding="8,4" Height="34" VerticalAlignment="Center">
-                            <CheckBox IsChecked="{Binding IsClipboardMonitoringEnabled}" Content="{Binding Loc[Toolbar.ClipboardWatcher], FallbackValue='📋 Pano İzleyici'}" VerticalAlignment="Center" />
-                        </Border>
-
-                        <!-- Turbo MP3 Modu Anahtarı -->
-                        <Border Background="{Binding Appearance.ThemeCardBg}" BorderBrush="{Binding Appearance.ThemeBorderColor}" BorderThickness="1" CornerRadius="6" Padding="8,4" Height="34" VerticalAlignment="Center" ToolTip.Tip="{Binding Loc[Toolbar.TurboMp3ModeTip], FallbackValue='Turbo MP3 Modu: Yakalanan medyalar doğrudan MP3 yapılır.'}">
-                            <CheckBox IsChecked="{Binding AddDownload.IsTurboMp3ModeEnabled}" Content="{Binding Loc[Toolbar.TurboMp3Mode], FallbackValue='⚡ Turbo MP3'}" VerticalAlignment="Center" Foreground="#F59E0B" FontWeight="SemiBold" />
-                        </Border>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <ToggleButton Classes="tbIcon" IsChecked="{Binding IsClipboardMonitoringEnabled}"
+                                      ToolTip.Tip="{Binding Loc[Toolbar.ClipboardWatcherTip], FallbackValue='Pano izleyici: Kopyaladığınız indirme bağlantılarını otomatik yakalar'}"
+                                      AutomationProperties.Name="Pano İzleyici">
+                            <Path Classes="tbPath" Data="{StaticResource IcoClipboard}" />
+                        </ToggleButton>
+                        <ToggleButton Classes="tbIcon tbTurbo" IsChecked="{Binding AddDownload.IsTurboMp3ModeEnabled}"
+                                      ToolTip.Tip="{Binding Loc[Toolbar.TurboMp3ModeTip], FallbackValue='Turbo MP3 Modu: Yakalanan medyalar doğrudan MP3 yapılır.'}"
+                                      AutomationProperties.Name="Turbo MP3 Modu">
+                            <Path Classes="tbPath" Data="{StaticResource IcoZap}" />
+                        </ToggleButton>
 
                         <!-- Toplam Hız Göstergesi Rozeti -->
-                        <Border Background="{Binding Appearance.ThemeCardBg}" BorderBrush="{Binding Appearance.ThemeBorderColor}" BorderThickness="1" CornerRadius="6" Padding="10,4" Height="34" VerticalAlignment="Center">
+                        <Border Margin="6,0,0,0" Background="{Binding Appearance.ThemeCardBg}" BorderBrush="{Binding Appearance.ThemeBorderColor}" BorderThickness="1" CornerRadius="6" Padding="10,4" Height="34" VerticalAlignment="Center">
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{Binding SpeedGraph.TotalDownloadSpeedText}" Foreground="#10B981" FontWeight="Bold" FontSize="13" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding SpeedGraph.ActiveCountText}" FontSize="10" Foreground="{Binding Appearance.ThemeTextSecondary}" VerticalAlignment="Center" />

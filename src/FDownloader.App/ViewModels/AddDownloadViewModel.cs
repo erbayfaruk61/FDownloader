@@ -444,8 +444,9 @@ public partial class AddDownloadViewModel : ViewModelBase
                     ? _main.Settings.SettingsDefaultSaveDirectory 
                     : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads"));
 
-            bool hasPlaylist = url.Contains("list=", StringComparison.OrdinalIgnoreCase) ||
-                               url.Contains("/playlist", StringComparison.OrdinalIgnoreCase);
+            // Turbo modda tek video beklenir: "watch?v=...&list=..." gibi bağlantılar tüm listeyi değil sadece videoyu indirir.
+            bool hasPlaylist = url.Contains("/playlist", StringComparison.OrdinalIgnoreCase) &&
+                               !url.Contains("v=", StringComparison.OrdinalIgnoreCase);
 
             string initialTitle = !string.IsNullOrWhiteSpace(suggestedTitle) ? suggestedTitle : "Medya";
             initialTitle = FileNameSanitizer.Sanitize(initialTitle);

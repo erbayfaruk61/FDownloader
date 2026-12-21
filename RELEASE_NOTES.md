@@ -1,4 +1,5 @@
-### 🚀 FDownloader v2.0.33 Yenilikleri
+### 🚀 FDownloader v2.0.34 Yenilikleri
 
-• 📨 **WeTransfer:** Yeni WeTransfer indirmeleri artık "404 bulunamadı" hatasıyla bozulmuyor; bu bağlantıları tarayıcı kendisi indiriyor.
-• 🔒 **Tarayıcı eklentisi:** Düzeltme eklentide olduğu için eklentinin v2.0.33'e güncellenmesi gerekir.
+• 🎛️ **Üst çubuk:** Butonlar minimalist ikonlara dönüştü, üzerine gelince ne işe yaradıkları yazıyor. Pencere daraltılınca butonların üst üste binmesi giderildi.
+• ⚡ **Turbo MP3:** Liste içeren video bağlantılarında (watch?v=...&list=...) artık yalnızca o video indiriliyor.
+• 🔄 **Güncelleme denetimi:** Yalnızca gerçekten daha yeni bir sürüm varsa bildirim çıkıyor; eski sürümler yanlışlıkla "yeni sürüm" olarak gösterilmiyor.

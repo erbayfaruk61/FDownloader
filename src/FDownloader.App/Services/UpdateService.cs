@@ -37,7 +37,22 @@ public sealed class UpdateService
         _httpClient.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github.v3+json"));
     }
 
-    public bool IsInstalledApp => _updateManager.IsInstalled;
+    /// <summary>Etiket (örn. v2.0.15) mevcut sürümden gerçekten daha yeniyse true döner; eşit veya eskiyse false.</summary>
+    public static bool IsNewerVersion(string? tag, string? current)
+    {
+        static bool TryParse(string? s, out Version v)
+        {
+            v = new Version(0, 0);
+            if (string.IsNullOrWhiteSpace(s)) return false;
+            var clean = s.Trim().TrimStart('v', 'V');
+            int cut = clean.IndexOfAny(new[] { '-', '+' });
+            if (cut >= 0) clean = clean[..cut];
+            return Version.TryParse(clean, out v!);
+        }
+        return TryParse(tag, out var t) && TryParse(current, out var c) && t > c;
+    }
+
+    public bool IsInstalledApp =>_updateManager.IsInstalled;
     public string? CurrentVersion => _updateManager.CurrentVersion?.ToFullString();
 
     public UpdateService(ILogger<UpdateService> logger)
