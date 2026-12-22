@@ -64,6 +64,7 @@ public static class DesktopShortcutHelper
                     foreach (var lnkFile in files)
                     {
                         var fileName = Path.GetFileName(lnkFile);
+                        if (IsUninstallShortcutName(fileName)) continue;
                         if (!fileName.Contains("FDownloader", StringComparison.OrdinalIgnoreCase))
                         {
                             // Dosya adı içermiyorsa hedefini kontrol et
@@ -93,6 +94,8 @@ public static class DesktopShortcutHelper
                 }
             }
 
+            EnsureUninstallShortcut(shell, appDir, userPrograms);
+
             // Masaüstünde hiç kısayol bulunamadıysa yeni oluştur
             var defaultDesktopShortcut = Path.Combine(userDesktop, "FDownloader.lnk");
             if (!anyUpdated && !File.Exists(defaultDesktopShortcut))
@@ -115,6 +118,41 @@ public static class DesktopShortcutHelper
         {
             // Kısayol güncelleme işlemi ana uygulama akışını asla engellememelidir
         }
+    }
+
+    private const string UninstallShortcutNameTr = "FDownloader Kaldır.lnk";
+    private const string UninstallShortcutNameEn = "Uninstall FDownloader.lnk";
+
+    private static bool IsUninstallShortcutName(string fileName) =>
+        fileName.Equals(UninstallShortcutNameTr, StringComparison.OrdinalIgnoreCase) ||
+        fileName.Equals(UninstallShortcutNameEn, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Velopack kurulumunda Başlat menüsüne "Update.exe uninstall" çalıştıran bir kaldırma kısayolu ekler.
+    /// Kurulu değilse (Update.exe yoksa) hiçbir şey yapmaz. Velopack kaldırırken kurulum klasörüne işaret eden kısayolları kendisi siler.
+    /// </summary>
+    private static void EnsureUninstallShortcut(dynamic shell, string appDir, string startMenuPrograms)
+    {
+        try
+        {
+            var updateExe = Path.GetFullPath(Path.Combine(appDir, "..", "Update.exe"));
+            if (!File.Exists(updateExe) || string.IsNullOrWhiteSpace(startMenuPrograms) || !Directory.Exists(startMenuPrograms)) return;
+
+            bool turkish = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName
+                .Equals("tr", StringComparison.OrdinalIgnoreCase);
+            var path = Path.Combine(startMenuPrograms, turkish ? UninstallShortcutNameTr : UninstallShortcutNameEn);
+            if (File.Exists(path)) return;
+
+            dynamic shortcut = shell.CreateShortcut(path);
+            shortcut.TargetPath = updateExe;
+            shortcut.Arguments = "uninstall";
+            shortcut.WorkingDirectory = Path.GetDirectoryName(updateExe);
+            var icon = Path.Combine(appDir, "Assets", "logo.ico");
+            shortcut.IconLocation = File.Exists(icon) ? icon : $"{updateExe},0";
+            shortcut.Description = turkish ? "FDownloader'ı bilgisayardan kaldır" : "Uninstall FDownloader";
+            shortcut.Save();
+        }
+        catch { }
     }
 
     private static void UpdateSingleShortcut(dynamic shell, string shortcutPath, string exePath, string workingDir, string iconLocation)

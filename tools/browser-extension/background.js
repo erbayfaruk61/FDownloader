@@ -687,10 +687,9 @@ async function sendBatchToFDownloader(items) {
 }
 
 // ─── Alt Tuşu Takibi (5 Saniye Boyunca İndirme Yakalamama / Baypas) ───
-let memIsAltDown = false;
 let memAltPressedUntil = 0;
 
-// Alt tuşu baypası persistence hazırlandı
+// Yalnızca süreli pencere tutulur: Alt+Tab'da keyup sayfaya gelmediği için "basılı" bayrağı takılı kalırdı
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message && message.type === "PING_BRIDGE") {
@@ -700,7 +699,6 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   if (message && message.type === "ALT_EVENT") {
-    memIsAltDown = Boolean(message.isDown);
     if (message.isDown) {
       memAltPressedUntil = Math.max(memAltPressedUntil, Date.now() + 5000);
     }
@@ -712,7 +710,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     (async () => {
       // 5 saniyelik Alt tuşu baypası aktif mi?
       const now = Date.now();
-      const isAltActive = memIsAltDown || (now < memAltPressedUntil);
+      const isAltActive = now < memAltPressedUntil;
       if (isAltActive) {
         console.log("⚡ FDownloader: Alt tuşu (5 sn baypas) devrede. Link doğrudan tarayıcıya bırakıldı.");
         sendResponse({ success: false, reason: "alt_key_bypass" });
@@ -763,7 +761,7 @@ chrome.downloads.onDeterminingFilename.addListener((downloadItem, suggest) => {
 
   // 3. Alt tuşuna basıldıysa SENKRON OLARAK ANINDA suggest() çağır (0 ms gecikme)
   const now = Date.now();
-  const isAltActive = memIsAltDown || (now < memAltPressedUntil);
+  const isAltActive = now < memAltPressedUntil;
   if (cachedSettings.bypassOnAltKey !== false && isAltActive) {
     console.log("⚡ FDownloader: Alt tuşu (5 sn baypas) devrede. İndirme doğrudan tarayıcıya bırakıldı.");
     suggest();

@@ -367,6 +367,10 @@ public partial class AddDownloadViewModel : ViewModelBase
         IsAddDialogOpen = true;
     }
 
+    /// <summary>Turbo MP3 modu açıkken bu bağlantı diyalog ve pencere açılmadan arka planda indirilecekse true döner.</summary>
+    public bool ShouldHandleAsTurbo(string url, ClipboardUrlType? urlType = null) =>
+        IsTurboMp3ModeEnabled && ((urlType == ClipboardUrlType.MediaVideo) || YtDlpMediaService.IsMediaUrl(url));
+
     public void OpenAddDialogWithUrl(string url, ClipboardUrlType urlType)
     {
         // Turbo MP3 Modu: Eğer aktifse ve URL bir medya bağlantısıysa diyalog açmadan arka planda doğrudan MP3 olarak başlat
@@ -476,6 +480,7 @@ public partial class AddDownloadViewModel : ViewModelBase
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"Turbo MP3 indirmesi başlatılamadı: {url} | {ex.Message}");
+            _main.ShowNotification("⚡ Turbo MP3 indirmesi başlatılamadı", ex.Message, null, "⚠", CompletionSound.Notify);
         }
     }
 

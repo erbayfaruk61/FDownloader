@@ -1,5 +1,6 @@
-### 🚀 FDownloader v2.0.34 Yenilikleri
+### 🚀 FDownloader v2.0.35 Yenilikleri
 
-• 🎛️ **Üst çubuk:** Butonlar minimalist ikonlara dönüştü, üzerine gelince ne işe yaradıkları yazıyor. Pencere daraltılınca butonların üst üste binmesi giderildi.
-• ⚡ **Turbo MP3:** Liste içeren video bağlantılarında (watch?v=...&list=...) artık yalnızca o video indiriliyor.
-• 🔄 **Güncelleme denetimi:** Yalnızca gerçekten daha yeni bir sürüm varsa bildirim çıkıyor; eski sürümler yanlışlıkla "yeni sürüm" olarak gösterilmiyor.
+• 🧩 **İndirme yakalama:** Alt+Tab sonrasında eklentinin indirmeleri tarayıcıya bırakabilmesine yol açan hata giderildi. Eklentiyi yenileyin.
+• 🗂️ **Kategoriler:** Seçtiğiniz kategori boş olsa da liste artık doğru filtreleniyor.
+• ⚡ **Turbo MP3:** İndirme arka planda başlıyor, pencere öne gelmiyor.
+• 🗑️ **Kaldırma kısayolu:** Başlat menüsünden FDownloader'ı kaldırabilirsiniz.

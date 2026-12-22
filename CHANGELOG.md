@@ -5,6 +5,15 @@ Format, [Keep a Changelog](https://keepachangelog.com/tr/1.0.0/) standardına da
 
 ---
 
+## [2.0.35] - 2026-12-22
+
+- **Eklenti:** Alt+Tab sonrasında Alt baypası açık kalıp indirmelerin yakalanmamasına yol açabiliyordu; düzeltildi. Eklentinin güncellenmesi gerekir.
+- **Kategoriler:** Boş bir kategori seçilince liste "Tümü"ne dönüyordu; artık seçili kategori korunuyor.
+- **Turbo MP3:** İndirme yakalanınca ana pencere açılmıyor; başlatılamazsa bildirim çıkıyor.
+- **Kaldırma kısayolu:** Kurulu sürümde Başlat menüsüne FDownloader'ı kaldırma kısayolu ekleniyor.
+
+---
+
 ## [2.0.34] - 2026-12-21
 
 - **Üst çubuk:** Butonlar ikonlu ve açıklamalı (tooltip) hale getirildi; dar pencerede çakışma giderildi.

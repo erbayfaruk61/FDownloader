@@ -484,7 +484,8 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             {
                 if (!SiteGrabber.IsSiteGrabberDialogOpen && !Settings.IsSettingsDialogOpen)
                 {
-                    BringToFront();
+                    // Turbo MP3 modunda pencere açılmaz; indirme arka planda başlar ve bildirimle haber verilir
+                    if (!AddDownload.ShouldHandleAsTurbo(e.Url, e.UrlType)) BringToFront();
                     if (!AddDownload.IsAddDialogOpen || !string.Equals(AddDownload.AddDialogUrl, e.Url, StringComparison.OrdinalIgnoreCase))
                     {
                         AddDownload.OpenAddDialogWithUrl(e.Url, e.UrlType);
@@ -497,7 +498,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
         {
             Dispatcher.UIThread.Post(() =>
             {
-                BringToFront();
+                if (!AddDownload.ShouldHandleAsTurbo(e.Url)) BringToFront();
                 AddDownload.OpenAddDialogForBrowserCapture(e.Url, e.FileName, e.Referrer, e.Cookies, e.UserAgent, e.FileBase64);
             });
         });
@@ -508,7 +509,7 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
             await Dispatcher.UIThread.InvokeAsync(async () =>
             {
-                BringToFront();
+                if (!(e.Items.Count == 1 && AddDownload.ShouldHandleAsTurbo(e.Items[0].Url))) BringToFront();
 
                 if (e.Items.Count == 1)
                 {
@@ -656,18 +657,6 @@ public partial class MainViewModel : ViewModelBase, IDisposable
 
     partial void OnSelectedCategoryIndexChanged(int value) => ApplyFilter();
     partial void OnSearchQueryChanged(string value) => ApplyFilter();
-    private static bool IsItemInCategory(DownloadItemViewModel d, int categoryIndex) => categoryIndex switch
-    {
-        1 => d.IsActive,
-        2 => d.IsCompleted,
-        3 => d.Status == DownloadStatus.Paused,
-        4 => d.IsTorrent,
-        5 => d.Category == DownloadCategory.Video,
-        6 => d.Category == DownloadCategory.Music,
-        7 => d.Category == DownloadCategory.Archive,
-        8 => d.Category == DownloadCategory.Document,
-        _ => true
-    };
 
     internal void ApplyFilter()
     {
@@ -690,19 +679,6 @@ public partial class MainViewModel : ViewModelBase, IDisposable
             8 => items.Where(d => d.Category == DownloadCategory.Document),
             _ => items // 0: Tümü
         };
-        // Eğer seçili kategoride (örn. Torrent veya İndiriliyor) hiç öğe kalmadıysa ama listede başka dosyalar varsa 'Tümü'ne dön
-        if (SelectedCategoryIndex > 0 && Downloads.Count > 0 && !Downloads.Any(d => IsItemInCategory(d, SelectedCategoryIndex)))
-        {
-            _selectedCategoryIndex = 0;
-            OnPropertyChanged(nameof(SelectedCategoryIndex));
-            items = Downloads.AsEnumerable();
-            if (!string.IsNullOrEmpty(query))
-            {
-                items = items.Where(d => d.FileName.ToLowerInvariant().Contains(query) ||
-                                         d.OriginalUrl.ToLowerInvariant().Contains(query));
-            }
-        }
-
         var targetList = items.ToList();
         FilteredDownloads.Clear();
         foreach (var itm in targetList)
