@@ -61,12 +61,12 @@
 
 ---
 
-## 🚀 Öne Çıkan Özellikler (v2.0.35)
+## 🚀 Öne Çıkan Özellikler (v2.0.36)
 
 * ⚡ **Çok Kanallı & Parçalı Hızlı İndirme:** Dinamik parçalı motor, tam bant genişliği kullanımı ve kayıpsız indirme devam ettirme (Lossless Resume).
 * 🌊 **BitTorrent & Magnet Desteği:** Magnet linkleri ve `.torrent` dosyaları, sıralı indirme (Streaming modu), ön izlemeli dosya seçimi ve gelişmiş Seeding (0.50x paylaşım oranı ve tek tıkla durdurma) kontrolleri.
 * 🎥 **Gelişmiş Medya & Video İndirici:** yt-dlp altyapısıyla 4K/2K/1080p/720p çözünürlük seçimi, canlı yayın/HLS akışları, otomatik MP3 (320-128 kbps) dönüştürme ve altyazı desteği.
-* 🧩 **Tarayıcı Eklentisi & Yüzen Yakalayıcı:** Chrome, Edge, Brave, Opera ve Firefox üzerinden doğrudan indirme ve video yakalama (Floating Grabber).
+* 🧩 **Tarayıcı Eklentisi & Yüzen Yakalayıcı:** Chrome, Edge, Brave, Opera ve Firefox üzerinden doğrudan indirme ve video yakalama (Floating Grabber). Dosya yerine web sayfası gelirse gerçek dosya bulunur; alınamazsa indirme tarayıcıda devam eder.
 * 🔒 **Dosya Bütünlüğü & Hash Doğrulama:** İndirilen dosyalar için anlık MD5, SHA-1 ve SHA-256 hesaplama ve eşleştirme kontrolü.
 * 📦 **Otomatik Arşiv Açıcı & Şifre Desteği:** ZIP, RAR, 7Z ve TAR arşivlerini otomatik çıkartma, parola korumalı arşiv çözümü ve güvenlik filtreleri.
 * 🛡️ **Ağ Adaptörü Kilidi & VPN Koruma:** İndirmeleri belirli bir ağ kartına veya VPN'e bağlama; bağlantı koptuğunda indirmeleri güvenle durdurma.

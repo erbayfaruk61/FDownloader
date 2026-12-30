@@ -18,6 +18,13 @@ public class BrowserDownloadRequest
     public long? TotalBytes { get; set; }
     public bool IsAltDown { get; set; }
     public string? FileBase64 { get; set; }
+
+    /// <summary>Tarayıcının yönlendirmelerden sonra ulaştığı adres ve o adresin çerezleri.</summary>
+    public string? FinalUrl { get; set; }
+    public string? FinalCookies { get; set; }
+
+    /// <summary>Tarayıcıda yedek bir indirme var: dosya alınamıyorsa devralma.</summary>
+    public bool Verify { get; set; }
 }
 
 public class BrowserBatchDownloadRequest
@@ -92,8 +99,11 @@ public sealed class BrowserBridgeService : IDisposable
     // Token'ı eklenti ile paylaşmak için dışarıya sun (BrowserBridgeInfoEvent üzerinden)
     public string SessionToken => _sessionToken;
 
-    public BrowserBridgeService(DownloadEventBus eventBus, ILogger<BrowserBridgeService> logger)
+    private readonly HttpClient? _httpClient;
+
+    public BrowserBridgeService(DownloadEventBus eventBus, ILogger<BrowserBridgeService> logger, HttpClient? httpClient = null)
     {
+        _httpClient = httpClient;
         _eventBus = eventBus;
         _logger = logger;
         _sessionToken = GenerateSessionToken();
@@ -221,6 +231,45 @@ public sealed class BrowserBridgeService : IDisposable
         });
         return WriteJsonResponseAsync(response, 401, json);
     }
+
+    /// <summary>
+    /// Hangi adresin devralınacağını seçer: önce ilk adres, sayfa ya da hata dönerse tarayıcının ulaştığı adres.
+    /// Hiçbirinden dosya gelmiyorsa null döner ve indirme tarayıcıda sürer.
+    /// </summary>
+    public async Task<(string Url, string? Cookies)?> ResolveDownloadAsync(BrowserDownloadRequest request)
+    {
+        var url = request.Url.Trim();
+        if (_httpClient is null || !request.Verify || !string.IsNullOrEmpty(request.FileBase64) || !IsWebUrl(url))
+            return (url, request.Cookies);
+
+        // Bir sitenin çerezi başka siteye gönderilmez
+        string? CookiesFor(string target) =>
+            NetworkSecurityPolicy.ShouldPreserveSensitiveHeaders(new Uri(url), new Uri(target)) ? request.Cookies
+            : target == request.FinalUrl?.Trim() ? request.FinalCookies
+            : null;
+
+        var prober = new Engine.Probe.DownloadProber(
+            _httpClient, Microsoft.Extensions.Logging.Abstractions.NullLogger<Engine.Probe.DownloadProber>.Instance);
+
+        foreach (var candidate in new[] { url, request.FinalUrl?.Trim() }.Distinct())
+        {
+            if (candidate is null || !IsWebUrl(candidate)) continue;
+
+            // Eklenti yanıtı 15 sn bekler; iki adres için de pay kalsın
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(6));
+            var probe = await prober.ProbeAsync(
+                candidate, request.Referrer, CookiesFor(candidate), request.UserAgent, timeout.Token, request.FileName?.Trim());
+            if (!probe.IsSuccess) continue;
+
+            var chosen = probe.ViaWebPage ? probe.FinalUrl : candidate;
+            return (chosen, CookiesFor(chosen));
+        }
+
+        return null;
+    }
+
+    private static bool IsWebUrl(string url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var parsed) && parsed.Scheme is "http" or "https";
 
     private async Task HandleRequestAsync(HttpListenerContext context)
     {
@@ -420,11 +469,20 @@ public sealed class BrowserBridgeService : IDisposable
                     _logger.LogInformation("Tarayıcıdan indirme yakalandı: {Url} (Dosya: {FileName}, Ön Veri: {HasData})", 
                         rawUrl, downloadReq.FileName, !string.IsNullOrEmpty(downloadReq.FileBase64));
 
+                    var resolved = await ResolveDownloadAsync(downloadReq);
+                    if (resolved is null)
+                    {
+                        _logger.LogWarning("Adresten dosya alınamadı, indirme tarayıcıda bırakıldı: {Url}", rawUrl);
+                        var declinedJson = JsonSerializer.Serialize(new { success = false, message = "Adresten dosya alınamadı" });
+                        await WriteJsonResponseAsync(response, 200, declinedJson);
+                        return;
+                    }
+
                     _eventBus.Publish(new BrowserDownloadCapturedEvent(
-                        rawUrl,
+                        resolved.Value.Url,
                         downloadReq.FileName?.Trim(),
                         downloadReq.Referrer?.Trim(),
-                        downloadReq.Cookies?.Trim(),
+                        resolved.Value.Cookies?.Trim(),
                         downloadReq.UserAgent?.Trim(),
                         downloadReq.TotalBytes,
                         downloadReq.FileBase64

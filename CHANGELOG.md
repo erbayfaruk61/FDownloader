@@ -5,6 +5,14 @@ Format, [Keep a Changelog](https://keepachangelog.com/tr/1.0.0/) standardına da
 
 ---
 
+## [2.0.36] - 2026-12-30
+
+- **İndirme yakalama:** Dosya yerine web sayfası (`.aspx` vb.) inebiliyordu. Artık sayfadaki gerçek dosya ya da tarayıcının ulaştığı adres kullanılıyor.
+- **Dosya kaybolmuyor:** Uygulama adresten dosya alamıyorsa indirme tarayıcıda devam ediyor. Eklentinin güncellenmesi gerekir.
+- **DRM uyarısı:** İlgisiz hatalar "DRM korumalı" diye gösterilebiliyordu; düzeltildi.
+
+---
+
 ## [2.0.35] - 2026-12-22
 
 - **Eklenti:** Alt+Tab sonrasında Alt baypası açık kalıp indirmelerin yakalanmamasına yol açabiliyordu; düzeltildi. Eklentinin güncellenmesi gerekir.

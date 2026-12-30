@@ -1,6 +1,5 @@
-### 🚀 FDownloader v2.0.35 Yenilikleri
+### 🚀 FDownloader v2.0.36 Yenilikleri
 
-• 🧩 **İndirme yakalama:** Alt+Tab sonrasında eklentinin indirmeleri tarayıcıya bırakabilmesine yol açan hata giderildi. Eklentiyi yenileyin.
-• 🗂️ **Kategoriler:** Seçtiğiniz kategori boş olsa da liste artık doğru filtreleniyor.
-• ⚡ **Turbo MP3:** İndirme arka planda başlıyor, pencere öne gelmiyor.
-• 🗑️ **Kaldırma kısayolu:** Başlat menüsünden FDownloader'ı kaldırabilirsiniz.
+• 🧩 **İndirme yakalama:** Bazı sitelerde dosya yerine web sayfası (`.aspx` vb.) iniyordu; artık gerçek dosya indiriliyor. Eklentiyi yenileyin.
+• 🛟 **Dosya kaybolmuyor:** FDownloader dosyayı alamıyorsa indirme tarayıcıda devam ediyor.
+• 🎬 **DRM uyarısı:** İlgisiz hatalar artık "DRM korumalı" diye gösterilmiyor.

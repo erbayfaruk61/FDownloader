@@ -571,7 +571,8 @@ async function getCookiesForUrl(url, referrer) {
 async function sendToFDownloader(item) {
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2500); // köprü kapalıysa hızlıca hata verir (anahtar yenileme payı dahil)
+    // Kapalı köprü anında hata verir. verify isteğinde uygulama adresi denediği için yanıt geç gelebilir.
+    const timer = setTimeout(() => controller.abort(), item.verify ? 15000 : 2500);
     const res = await bridgePost("/download", item, controller.signal);
     clearTimeout(timer);
     const data = await res.json();
@@ -781,6 +782,9 @@ chrome.downloads.onDeterminingFilename.addListener((downloadItem, suggest) => {
     let finalFilename = downloadItem.filename || "";
     try {
       const cookies = await getCookiesForUrl(downloadItem.url, downloadItem.referrer);
+      // Yönlendirme ya da ara sayfa sonrası tarayıcının ulaştığı adres
+      const finalUrl = downloadItem.finalUrl && downloadItem.finalUrl !== downloadItem.url ? downloadItem.finalUrl : "";
+      const finalCookies = finalUrl ? await getCookiesForUrl(finalUrl) : "";
 
       let fileBase64 = null;
 
@@ -803,6 +807,9 @@ chrome.downloads.onDeterminingFilename.addListener((downloadItem, suggest) => {
 
       captured = await sendToFDownloader({
         url: downloadItem.url,
+        finalUrl: finalUrl,
+        finalCookies: finalCookies,
+        verify: true,
         filename: finalFilename,
         referrer: downloadItem.referrer || "",
         cookies: cookies,

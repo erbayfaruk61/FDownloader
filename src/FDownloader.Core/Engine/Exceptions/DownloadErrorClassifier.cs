@@ -110,12 +110,19 @@ public static class DownloadErrorClassifier
     public static bool IsDrmProtectedMessage(string? message)
     {
         if (string.IsNullOrWhiteSpace(message)) return false;
-        return message.Contains("DRM", StringComparison.OrdinalIgnoreCase) ||
-               message.Contains("Widevine", StringComparison.OrdinalIgnoreCase) ||
-               message.Contains("PlayReady", StringComparison.OrdinalIgnoreCase) ||
-               message.Contains("FairPlay", StringComparison.OrdinalIgnoreCase) ||
-               (message.Contains("protected", StringComparison.OrdinalIgnoreCase) && message.Contains("stream", StringComparison.OrdinalIgnoreCase));
+
+        // yt-dlp uyarıları ("bazı formatlar DRM korumalı, atlandı") asıl hata sebebi değildir
+        var text = string.Join('\n', message.Split('\n')
+            .Where(l => !l.TrimStart().StartsWith("WARNING:", StringComparison.OrdinalIgnoreCase)));
+
+        // Tam kelime: "handrmade" veya "upstream" gibi parçalar eşleşmemeli
+        return HasWord(text, "DRM|Widevine|PlayReady|FairPlay") ||
+               (HasWord(text, "protected") && HasWord(text, "stream"));
     }
+
+    private static bool HasWord(string text, string pattern) =>
+        System.Text.RegularExpressions.Regex.IsMatch(text, $@"\b(?:{pattern})\b",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     /// <summary>Hatanın kullanıcıya gösterilecek gerçek nedenini döner.</summary>
     public static string Describe(Exception ex)

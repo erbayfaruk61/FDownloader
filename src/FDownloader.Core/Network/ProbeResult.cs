@@ -29,6 +29,9 @@ public record ProbeResult
     /// <summary>Sunucu Content-Encoding kullanıyor mu? (gzip vb. — parçalı indirmeyi engeller)</summary>
     public bool HasContentEncoding { get; init; }
 
+    /// <summary>Dosyaya bir ara web sayfasındaki yönlendirme/bağlantı üzerinden mi ulaşıldı?</summary>
+    public bool ViaWebPage { get; set; }
+
     /// <summary>Probe başarılı mı?</summary>
     public bool IsSuccess { get; init; }
 

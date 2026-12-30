@@ -76,6 +76,43 @@ public class RealErrorReasonTests
         Assert.EndsWith("/ayna/gercek.exe", sonuc.FinalUrl);
     }
 
+    /// <summary>Brother "downloadhowto.aspx": sayfa dosyayı JavaScript ile başlatır, yakalanan ad ise dosyanınkidir.</summary>
+    [Theory]
+    [InlineData("kur.exe", true)]
+    [InlineData(null, false)]
+    [InlineData("baska.exe", false)]
+    public async Task BetikSayfasiDosyaYerineInmez(string? beklenenAd, bool basarili)
+    {
+        using var server = new TestHttpServer();
+        server.CustomHandlers["/nasil.aspx"] = async (req, res) =>
+        {
+            var sayfa = System.Text.Encoding.UTF8.GetBytes(
+                "\r\n<!DOCTYPE html><html><body><a href=\"/yardim.html\">?</a><a id=\"downloadfile\" href=\"/d/kur.exe\">indir</a></body></html>");
+            res.ContentType = "text/html";
+            if (req.Headers["Range"] == "bytes=0-0") // Brother gibi: aralık isteğine yalnızca ilk baytla yanıt verir
+            {
+                res.StatusCode = 206;
+                res.Headers["Content-Range"] = $"bytes 0-0/{sayfa.Length}";
+                sayfa = sayfa[..1];
+            }
+            await res.OutputStream.WriteAsync(sayfa);
+        };
+        server.CustomHandlers["/d/kur.exe"] = async (_, res) =>
+        {
+            res.ContentType = "application/octet-stream";
+            await res.OutputStream.WriteAsync("MZ program"u8.ToArray());
+        };
+        server.Start();
+        using var http = new HttpClient();
+        var prober = new FDownloader.Core.Engine.Probe.DownloadProber(http, NullLogger<FDownloader.Core.Engine.Probe.DownloadProber>.Instance);
+
+        var sonuc = await prober.ProbeAsync(server.BaseUrl + "nasil.aspx", expectedFileName: beklenenAd);
+
+        Assert.Equal(basarili, sonuc.IsSuccess);
+        if (basarili) Assert.EndsWith("/d/kur.exe", sonuc.FinalUrl);
+        else Assert.Contains("web sayfası", sonuc.ErrorMessage);
+    }
+
     /// <summary>Program aniden kapanınca parçalar "indiriliyor" kalır; yeniden açılışta dosya eksiksiz bitmeli.</summary>
     [Theory]
     [InlineData(true, false)]

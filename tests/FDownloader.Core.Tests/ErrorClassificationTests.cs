@@ -204,6 +204,10 @@ public sealed class ErrorClassificationTests : IDisposable
     [InlineData("PlayReady encrypted content", true)]
     [InlineData("FairPlay streaming error", true)]
     [InlineData("Standard HTTP 500 error", false)]
+    [InlineData("WARNING: [youtube] Some formats are DRM protected and were skipped\nERROR: unable to download video data: HTTP Error 403: Forbidden", false)]
+    [InlineData("WARNING: [youtube] skipped formats\nERROR: This video is DRM protected", true)]
+    [InlineData("ERROR: unable to open C:\\Videos\\handrmade.mp4", false)]
+    [InlineData("upstream returned a protected resource error", false)]
     public void IsDrmProtectedMessage_IdentifiesDrmSignaturesCorrectly(string errorMessage, bool expectedIsDrm)
     {
         var result = DownloadErrorClassifier.IsDrmProtectedMessage(errorMessage);

@@ -183,7 +183,8 @@ public sealed class HttpDownloader : IDisposable
                     _task.Referer,
                     _task.Cookies,
                     _task.UserAgent,
-                    cancellationToken);
+                    cancellationToken,
+                    _task.FileName);
 
                 if (!probeResult.IsSuccess)
                 {
@@ -245,7 +246,8 @@ public sealed class HttpDownloader : IDisposable
                         _task.Referer,
                         _task.Cookies,
                         _task.UserAgent,
-                        cancellationToken);
+                        cancellationToken,
+                        _task.FileName);
 
                     bool etagChanged = !string.IsNullOrEmpty(_task.ETag) &&
                                        !string.IsNullOrEmpty(currentProbe.ETag) &&
